@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SmartTute Global Master Stylesheet & Unified Design System
+   Agraa Global Master Stylesheet & Unified Design System
    ========================================================================== */
 
 @import url('/theme.css');
@@ -117,7 +117,7 @@ body,
 }
 
 /* ==========================================================================
-   Navigation Rail & Side Menu (Shared across SmartTute)
+   Navigation Rail & Side Menu (Shared across Agraa)
    ========================================================================== */
 .left-rail {
     position: fixed;
@@ -139,11 +139,18 @@ body,
     width: 36px;
     height: 36px;
     border-radius: 10px;
-    background: var(--gradient-brand);
+    background: var(--ink);
     color: #fff;
     text-decoration: none;
     font-weight: 850;
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    box-shadow: 0 4px 12px rgba(41, 41, 41, 0.18);
+}
+
+.rail-brand img {
+    display: block;
+    width: 25px;
+    max-height: 25px;
+    object-fit: contain;
 }
 
 .menu-button {
@@ -359,6 +366,16 @@ body.dark-mode .side-menu .active {
     align-items: center;
     gap: 9px;
 }
+
+.brand-logo {
+    display: block;
+    width: min(132px, 38vw);
+    height: 34px;
+    object-fit: contain;
+    filter: brightness(0);
+}
+
+body.dark-mode .brand-logo { filter: none; }
 
 .brand span {
     display: grid;
@@ -2150,7 +2167,7 @@ body.dark-mode .chat-voice-bar { background: #450a0a; border-color: #7f1d1d; col
 .chat-error { color: #dc2626 !important; background: #fee2e2 !important; border-color: #fca5a5 !important; }
 
 /* ==========================================================================
-   SMARTTUTE LAB STUDIO - Minimalist & Harmonious Layout
+   AGRAA LAB STUDIO - Minimalist & Harmonious Layout
    ========================================================================== */
 
 .app-container {

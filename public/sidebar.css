@@ -1,5 +1,337 @@
+
 @import url('/theme.css');
-.st-nav-trigger{display:inline-grid;place-items:center;width:40px;height:40px;flex-shrink:0;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--surface-input);color:var(--ink);font:20px var(--font-body);cursor:pointer;padding:8px}.st-nav-trigger i{display:block;width:18px;height:2px;background:var(--ink);margin:2px 0}.st-nav-floating{position:fixed;left:14px;top:14px;z-index:60}.st-sidebar{position:fixed;inset:0 auto 0 0;margin:0;width:min(320px,90vw);max-width:100vw;height:100dvh;max-height:100dvh;padding:0;border:0;border-right:1px solid var(--line);background:var(--surface-card);color:var(--ink);font:14px/1.5 var(--font-body);box-sizing:border-box;box-shadow:var(--shadow-card);overflow:auto}.st-sidebar[open]{display:flex;flex-direction:column;animation:stSidebarEnter .2s ease}.st-sidebar::backdrop{background:rgba(15,23,42,.4);backdrop-filter:blur(3px)}.st-sidebar-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:22px 18px;border-bottom:1px solid var(--line);flex-shrink:0}.st-sidebar-brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:19px;text-decoration:none}.st-sidebar-brand>span{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--gradient-brand);color:var(--on-brand);font-weight:800}.st-sidebar-close{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:var(--radius-md);background:var(--surface-input);color:var(--ink);font:25px var(--font-body);cursor:pointer}.st-sidebar-links{display:flex;flex-direction:column;gap:5px;padding:18px 12px;flex:1}.st-sidebar-links>a{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--radius-md);text-decoration:none;color:var(--muted);font-weight:600;transition:background .15s,color .15s}.st-sidebar-links>a:hover{background:var(--surface-card-hover);color:var(--ink)}.st-sidebar-links>a[aria-current=page]{background:var(--brand-soft);color:var(--text-accent)}.st-sidebar-icon{width:22px;text-align:center;font-size:18px;flex-shrink:0}.st-sidebar-footer{padding:20px 24px;border-top:1px solid var(--line);overflow-wrap:anywhere}.st-sidebar-footer>strong,.st-sidebar-footer>small{display:block}.st-sidebar-footer>small{color:var(--muted);margin-top:4px}.st-sidebar :focus-visible,.st-nav-trigger:focus-visible{outline:2px solid var(--blue);outline-offset:2px}.st-header-with-sidebar{gap:12px}.st-header-with-sidebar>.brand{flex-shrink:0}@keyframes stSidebarEnter{from{transform:translateX(-20px);opacity:0}to{transform:translateX(0);opacity:1}}@media(max-width:768px){.st-sidebar{inset:auto 0 0 0;width:100vw;max-width:100vw;height:auto;max-height:85dvh;border-right:0;border-top:1px solid var(--line);border-radius:var(--radius-xl) var(--radius-xl) 0 0}.st-sidebar[open]{animation:stSidebarUp .2s ease}.st-sidebar-links{overflow:auto}.st-sidebar-heading{padding:16px 18px}.st-sidebar-footer{padding:14px 24px}header.st-header-with-sidebar>a:not(.brand){display:none}.st-header-with-sidebar .brand{font-size:21px}.nav.st-header-with-sidebar{gap:10px}}@keyframes stSidebarUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
-/* Keep navigation available on the class-code and name-entry screens. */
-.left-rail:has([data-sidebar-trigger]){z-index:1001!important}
-.st-nav-trigger{place-content:center;gap:4px}.st-nav-trigger i{margin:0}
+
+/* ================================
+   Navigation Trigger
+================================ */
+
+.st-nav-trigger {
+    display: inline-grid;
+    place-items: center;
+    place-content: center;
+    gap: 4px;
+
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+
+    background: var(--surface-input);
+    color: var(--ink);
+
+    font: 20px var(--font-body);
+    cursor: pointer;
+}
+
+.st-nav-trigger i {
+    display: block;
+    width: 18px;
+    height: 2px;
+    margin: 0;
+    background: var(--ink);
+}
+
+.st-nav-floating {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 60;
+}
+
+/* ================================
+   Sidebar
+================================ */
+
+.st-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+
+    width: min(320px, 90vw);
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+
+    margin: 0;
+    padding: 0;
+
+    border: 0;
+    border-right: 1px solid var(--line);
+
+    background: var(--surface-card);
+    color: var(--ink);
+
+    font: 14px/1.5 var(--font-body);
+
+    box-sizing: border-box;
+    box-shadow: var(--shadow-card);
+    overflow: auto;
+}
+
+.st-sidebar[open] {
+    display: flex;
+    flex-direction: column;
+    animation: stSidebarEnter 0.2s ease;
+}
+
+.st-sidebar::backdrop {
+    background: rgba(41, 41, 41, 0.4);
+    backdrop-filter: blur(3px);
+}
+
+/* ================================
+   Sidebar Header & Brand
+================================ */
+
+.st-sidebar-heading {
+    position: relative;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    min-height: 130px;
+    padding: 20px 55px;
+
+    border-bottom: 1px solid var(--line);
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+.st-sidebar-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    text-decoration: none;
+    color: var(--ink);
+}
+
+/* AGRAA Logo */
+.st-sidebar-logo {
+    display: block;
+
+    width: 220px;
+    max-width: 100%;
+    height: auto;
+    max-height: 100px;
+
+    object-fit: contain;
+
+    /* Converts white logo into charcoal for light theme */
+    filter: brightness(0);
+}
+
+/* Close Button */
+.st-sidebar-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+
+    display: grid;
+    place-items: center;
+
+    width: 34px;
+    height: 34px;
+
+    border: 0;
+    border-radius: var(--radius-md);
+
+    background: var(--surface-input);
+    color: var(--ink);
+
+    font: 25px var(--font-body);
+    cursor: pointer;
+}
+
+/* ================================
+   Sidebar Navigation Links
+================================ */
+
+.st-sidebar-links {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    flex: 1;
+    padding: 18px 12px;
+}
+
+.st-sidebar-links > a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 12px;
+    border-radius: var(--radius-md);
+
+    color: var(--muted);
+    text-decoration: none;
+    font-weight: 600;
+
+    transition: background 0.15s, color 0.15s;
+}
+
+.st-sidebar-links > a:hover {
+    background: var(--surface-card-hover);
+    color: var(--ink);
+}
+
+.st-sidebar-links > a[aria-current="page"] {
+    background: var(--brand-soft);
+    color: var(--text-accent);
+}
+
+.st-sidebar-icon {
+    width: 22px;
+    flex-shrink: 0;
+
+    text-align: center;
+    font-size: 18px;
+}
+
+/* ================================
+   Sidebar Footer
+================================ */
+
+.st-sidebar-footer {
+    padding: 20px 24px;
+    border-top: 1px solid var(--line);
+
+    overflow-wrap: anywhere;
+}
+
+.st-sidebar-footer > strong,
+.st-sidebar-footer > small {
+    display: block;
+}
+
+.st-sidebar-footer > small {
+    margin-top: 4px;
+    color: var(--muted);
+}
+
+/* ================================
+   Focus Accessibility
+================================ */
+
+.st-sidebar :focus-visible,
+.st-nav-trigger:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+}
+
+/* ================================
+   Header Integration
+================================ */
+
+.st-header-with-sidebar {
+    gap: 12px;
+}
+
+.st-header-with-sidebar > .brand {
+    flex-shrink: 0;
+}
+
+/* ================================
+   Animations
+================================ */
+
+@keyframes stSidebarEnter {
+    from {
+        transform: translateX(-20px);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes stSidebarUp {
+    from {
+        transform: translateY(20px);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+/* ================================
+   Mobile Sidebar
+================================ */
+
+@media (max-width: 768px) {
+
+    .st-sidebar {
+        inset: auto 0 0 0;
+
+        width: 100vw;
+        max-width: 100vw;
+        height: auto;
+        max-height: 85dvh;
+
+        border-right: 0;
+        border-top: 1px solid var(--line);
+
+        border-radius:
+            var(--radius-xl)
+            var(--radius-xl)
+            0 0;
+    }
+
+    .st-sidebar[open] {
+        animation: stSidebarUp 0.2s ease;
+    }
+
+    .st-sidebar-heading {
+        min-height: 120px;
+        padding: 18px 55px;
+    }
+
+    .st-sidebar-logo {
+        width: 200px;
+        max-height: 90px;
+    }
+
+    .st-sidebar-close {
+        top: 12px;
+        right: 14px;
+    }
+
+    .st-sidebar-links {
+        overflow: auto;
+    }
+
+    .st-sidebar-footer {
+        padding: 14px 24px;
+    }
+
+    header.st-header-with-sidebar > a:not(.brand) {
+        display: none;
+    }
+
+    .st-header-with-sidebar .brand {
+        font-size: 21px;
+    }
+
+    .nav.st-header-with-sidebar {
+        gap: 10px;
+    }
+}
+
+/* ================================
+   Class Screen Navigation
+================================ */
+
+.left-rail:has([data-sidebar-trigger]) {
+    z-index: 1001 !important;
+}

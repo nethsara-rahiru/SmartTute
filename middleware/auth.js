@@ -45,7 +45,7 @@ function sameOrigin(req, res, next) {
     if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
     const expected = process.env.APP_ORIGIN || `${req.protocol}://${req.get('host')}`;
     if (req.get('origin') !== expected || req.get('sec-fetch-site') === 'cross-site') {
-        return res.status(403).json({ error: 'Please submit this request from SmartTute.' });
+        return res.status(403).json({ error: 'Please submit this request from Agraa.' });
     }
     next();
 }

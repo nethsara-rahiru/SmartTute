@@ -1450,7 +1450,7 @@ Answer: $n(A \\cup B) =$ {{answer2}}.`,
                     renderApp();
                     alert("Tute successfully imported!");
                 } else {
-                    alert("Invalid SmartTute JSON file format.");
+                    alert("Invalid Agraa JSON file format.");
                 }
             } catch (err) {
                 alert("Error reading JSON file: " + err.message);

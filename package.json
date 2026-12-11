@@ -1,7 +1,7 @@
 {
-  "name": "smarttute-studio",
+  "name": "agraa-studio",
   "version": "1.0.0",
-  "description": "SmartTute Studio - Tute & Question Creator Lab Backend",
+  "description": "Agraa Studio - Tute & Question Creator Lab Backend",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

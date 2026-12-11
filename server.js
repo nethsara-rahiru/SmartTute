@@ -61,7 +61,7 @@ if (require.main === module) {
         // Ensure uniqueness and TTL indexes exist before accepting registrations.
         await Promise.all(Object.values(require('mongoose').models).map(model => model.init()));
         app.listen(PORT, () => {
-        console.log(`SmartTute Express Server running on http://localhost:${PORT}`);
+        console.log(`Agraa Express Server running on http://localhost:${PORT}`);
         });
     }).catch(err => {
         // Keep the Atlas error details: the message/code identify the exact index or permission that failed.

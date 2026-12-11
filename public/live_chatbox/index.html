@@ -5,8 +5,8 @@
 
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="SmartTute Live Chatbox — view and moderate real-time student messages from any session.">
-  <title>SmartTute | Live Chatbox</title>
+  <meta name="description" content="Agraa Live Chatbox — view and moderate real-time student messages from any session.">
+  <title>Agraa | Live Chatbox</title>
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,7 +25,7 @@
       --chat-bg: var(--bg);
       --chat-panel-bg: var(--surface-card);
       --chat-border: var(--border-subtle);
-      --chat-mine: #2563eb;
+      --chat-mine: var(--brand);
       --chat-mine-text: #fff;
       --chat-other: var(--surface-card);
       --chat-other-text: var(--text-primary);
@@ -69,6 +69,16 @@
       color: var(--text-primary);
       text-decoration: none;
     }
+
+    .cb-brand-logo {
+      display: block;
+      width: 92px;
+      height: 34px;
+      object-fit: contain;
+      filter: brightness(0);
+    }
+
+    body.dark-mode .cb-brand-logo { filter: none; }
 
     .cb-brand-icon {
       width: 32px; height: 32px;
@@ -609,7 +619,9 @@
 
     /* ── Responsive ─────────────────────────────────────────────── */
     @media (max-width: 600px) {
-      .cb-topbar { padding: 0 12px; gap: 8px; }
+      .cb-topbar { min-height: 56px; height: auto; padding: 10px 12px; gap: 8px; flex-wrap: wrap; }
+      .cb-brand-logo { width: 76px; height: 28px; }
+      .cb-session-info { order: 3; width: 100%; overflow-x: auto; }
       .cb-topbar-actions .cb-btn span { display: none; }
       .cb-filter-tabs { gap: 2px; }
       .cb-filter-tab { padding: 5px 8px; font-size: 0.72rem; }
@@ -629,9 +641,8 @@
 <body>
   <!-- ── Top bar ──────────────────────────────────────────────── -->
   <header class="cb-topbar" role="banner">
-    <a href="/" class="cb-brand" aria-label="SmartTute Home">
-      <div class="cb-brand-icon">S</div>
-      <span>SmartTute</span>
+    <a href="/" class="cb-brand" aria-label="Agraa Home">
+      <img class="cb-brand-logo" src="/Assets/Logos/Agraa-Logo-White.svg" alt="Agraa">
     </a>
 
     <div class="cb-session-info" id="cbSessionInfo" aria-live="polite">
