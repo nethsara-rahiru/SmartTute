@@ -55,7 +55,7 @@
         function item(text, href) { const a = document.createElement('a'); a.textContent = text; a.href = href; panel.append(a); }
         item('Your profile', '/auth/?mode=profile');
         if (user.role === 'admin') item('Manage accounts', '/admin/');
-        if (['teacher', 'admin'].includes(user.role)) item('Teacher workspace', '/tute_library/');
+        item('Class workspace', '/class_library/');
         item('Join a class', '/live_class/');
         const logout = document.createElement('button'); logout.textContent = 'Sign out'; logout.type = 'button';
         const error = document.createElement('p'); error.setAttribute('role', 'status'); panel.append(logout, error);

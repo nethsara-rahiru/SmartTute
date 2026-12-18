@@ -9,7 +9,7 @@
             const url = new URL(raw, location.origin);
             if (url.origin === location.origin && url.pathname !== '/auth' && !url.pathname.startsWith('/auth/')) return url.pathname + url.search + url.hash;
         }
-        return ['admin', 'teacher'].includes(user.role) ? '/tute_library/' : '/';
+        return '/class_library/';
     }
     ['register', 'login'].forEach(tab => {
         $(tab + 'Tab').href = '?mode=' + tab + (params.get('next') ? '&next=' + encodeURIComponent(params.get('next')) : '');

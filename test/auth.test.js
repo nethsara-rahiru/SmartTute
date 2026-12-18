@@ -45,37 +45,35 @@ test('invalid passwords, duplicate accounts, wrong login and cross-origin writes
     assert.equal((await request('/api/auth/login', { method: 'POST', body: { email: credentials.email, password: 'incorrect' } })).status, 401);
     assert.equal((await request('/api/auth/register', { method: 'POST', requestOrigin: 'https://other.example', body: credentials })).status, 403);
 });
-test('students cannot visit teacher tools, write classes, list accounts, or assign themselves roles', async () => {
+test('signed-in users can use the workspace while admin actions remain restricted', async () => {
     assert.equal((await request('/tute_library/')).status, 302);
-    assert.equal((await request('/tute_library/', { cookie: studentCookie })).status, 403);
-    assert.equal((await request('/api/classes', { method: 'POST', cookie: studentCookie, body: { classId: 'bad' } })).status, 403);
+    assert.equal((await request('/tute_library/', { cookie: studentCookie })).status, 200);
+    assert.equal((await request('/api/classes', { method: 'POST', cookie: studentCookie, body: { classId: 'bad' } })).status, 200);
     assert.equal((await request('/api/admin/users?email=' + credentials.email, { cookie: studentCookie })).status, 403);
     assert.equal((await request('/api/admin/users/' + studentId + '/role', { method: 'PATCH', cookie: studentCookie, body: { role: 'teacher' } })).status, 403);
     const profile = await request('/api/auth/profile', { method: 'PATCH', cookie: studentCookie, body: { name: 'Ayesha', role: 'admin' } });
     assert.equal(profile.status, 200); assert.equal(profile.data.user.role, 'student');
 });
-test('every teacher/admin page and encoded URL rejects students and anonymous visitors', async () => {
+test('every workspace page and encoded URL requires sign-in, while admin remains restricted', async () => {
     const { teacherSections } = require('../services/pageAccess');
     for (const section of [...teacherSections, 'admin']) {
         for (const path of [`/${section}/`, `/${section}/index.html`, `/%${section.charCodeAt(0).toString(16)}${section.slice(1)}/index.html`]) {
             const denied = await request(path, { cookie: studentCookie });
-            assert.equal(denied.status, 403, path);
-            assert.match(denied.data, /Access restricted/);
+            assert.equal(denied.status, 200, path);
             assert.equal((await request(path)).status, 302, `anonymous ${path}`);
         }
     }
     for (const path of ['/', '/auth/?mode=profile', '/live_class/']) {
         assert.equal((await request(path, { cookie: studentCookie })).status, 200, path);
     }
-    for (const path of ['/api/tutes', '/api/classes', '/api/sessions', '/api/admin/users?email=test@example.test']) {
-        assert.equal((await request(path, { cookie: studentCookie })).status, 403, path);
-    }
+    for (const path of ['/api/tutes', '/api/classes', '/api/sessions']) assert.equal((await request(path, { cookie: studentCookie })).status, 200, path);
+    assert.equal((await request('/api/admin/users?email=test@example.test', { cookie: studentCookie })).status, 403);
     const me = await request('/api/auth/me', { cookie: studentCookie });
-    assert.deepEqual(me.data.allowedSections, ['', 'index.html', 'auth', 'live_class']);
-    assert.deepEqual(me.data.navigation.map(item => item.label), ['Home', 'Your profile']);
+    assert.deepEqual(me.data.allowedSections, ['', 'index.html', 'auth', 'live_class', ...teacherSections]);
+    assert(me.data.navigation.some(item => item.section === 'class_organizer'));
     const { navigationFor } = require('../services/pageAccess');
     const teacherNavigation = navigationFor({ role: 'teacher' });
-    assert(!teacherNavigation.some(item => ['tute_lab', 'class_organizer', 'session_scheduler', 'live_class', 'admin'].includes(item.section)));
+    assert(teacherNavigation.some(item => item.section === 'class_organizer'));
     assert(navigationFor({ role: 'admin' }).some(item => item.section === 'admin'));
 });
 test('profile photos are validated and persisted without allowing script-based images', async () => {
@@ -98,7 +96,7 @@ test('only admins promote students; changes take effect in an existing session; 
     assert.equal((await request('/api/admin/users/' + studentId + '/role', { method: 'PATCH', cookie: adminCookie, body: { role: 'admin' } })).status, 400);
     assert.equal((await request('/api/admin/users/' + registered.data.user.id + '/role', { method: 'PATCH', cookie: adminCookie, body: { role: 'student' } })).status, 404);
     await request('/api/admin/users/' + studentId + '/role', { method: 'PATCH', cookie: adminCookie, body: { role: 'student' } });
-    assert.equal((await request('/tute_library/', { cookie: studentCookie })).status, 403);
+    assert.equal((await request('/tute_library/', { cookie: studentCookie })).status, 200);
 });
 test('class checkpoints preserve ordered question batches for the live class', async () => {
     const payload = {
