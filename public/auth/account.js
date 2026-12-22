@@ -15,12 +15,15 @@
         let user;
         let allowedSections;
         try {
-            const data = await window.SmartTuteSession;
+            const data = await (window.AgraaSession || fetch('/api/auth/me', { cache: 'no-store' }).then(res => {
+                if (!res.ok) throw new Error('Session unavailable');
+                return res.json();
+            }));
             user = data.user;
             allowedSections = data.allowedSections;
-        } catch (_) { return; }
+        } catch (_) { allowedSections = null; }
         // Navigation is a convenience; the server independently enforces permissions.
-        document.querySelectorAll('a[href]').forEach(a => {
+        if (allowedSections) document.querySelectorAll('a[href]').forEach(a => {
             const url = new URL(a.href, location.origin);
             const section = decodeURIComponent(url.pathname).split('/')[1];
             if (url.origin === location.origin && !allowedSections.includes(section)) a.remove();
@@ -33,6 +36,10 @@
         else if (nav) nav.insertBefore(host, nav.querySelector('.menu'));
         else if (old) { host.classList.add('st-rail-account'); old.replaceWith(host); }
         else { host.classList.add('st-floating-account'); document.body.append(host); }
+        if (!allowedSections) {
+            const a = document.createElement('a'); a.href = login; a.textContent = 'Account'; a.className = 'st-signup';
+            a.title = 'Account status unavailable. Open sign in to retry.'; host.append(a); return;
+        }
         if (!user) {
             const a = document.createElement('a'); a.href = signup; a.textContent = 'Sign up'; a.className = 'st-signup'; host.append(a); return;
         }

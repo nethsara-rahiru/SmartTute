@@ -7,9 +7,9 @@
 
     /* Brand Colors */
     --brand: #b08d45;
-    --brand-hover: #967536;
+    --brand-hover: #c4a45c;
     --brand-soft: #f5efdf;
-    --on-brand: #ffffff;
+    --on-brand: #202020;
     /* Compatibility aliases used by the application UI. */
     --blue: var(--brand);
     --blue-hover: var(--brand-hover);
@@ -39,7 +39,7 @@
     --accent-rose: #b85c5c;
 
     /* Gradients */
-    --gradient-brand: linear-gradient(135deg, #967536 0%, #c5a45e 100%);
+    --gradient-brand: linear-gradient(135deg, #b08d45 0%, #c5a45e 100%);
     --gradient-glow: linear-gradient(135deg, #b08d45 0%, #d6b66c 50%, #eee1c1 100%);
     --gradient-success: linear-gradient(135deg, #56836b 0%, #3e6952 100%);
     --gradient-danger: linear-gradient(135deg, #b85c5c 0%, #963f3f 100%);
@@ -48,7 +48,7 @@
     --text-primary: #292929;
     --text-secondary: #737373;
     --text-muted: #a3a3a3;
-    --text-accent: #a8843e;
+    --text-accent: #745716;
 
     /* Paper Colors */
     --paper-bg-dark: #292929;

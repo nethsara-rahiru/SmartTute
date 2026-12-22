@@ -157,12 +157,12 @@
               <div class="chat-input-row">
                 <input id="chatInput" autocomplete="off" placeholder="Write a message…" maxlength="2000" aria-label="Chat message">
                 <!-- Attach image -->
-                <label class="chat-icon-btn" for="chatImageInput" title="Send photo" aria-label="Attach photo">
-                  <i class="fa-solid fa-image"></i>
-                  <input type="file" id="chatImageInput" accept="image/*" class="visually-hidden" tabindex="-1">
+                <label class="chat-icon-btn chat-attachment" title="Attach photo">
+                  <i class="fa-solid fa-image" aria-hidden="true"></i>
+                  <input type="file" id="chatImageInput" accept="image/*" class="visually-hidden" aria-label="Attach photo">
                 </label>
                 <!-- Voice record -->
-                <button type="button" class="chat-icon-btn" id="chatVoiceBtn" title="Hold to record voice" aria-label="Record voice message">
+                <button type="button" class="chat-icon-btn" id="chatVoiceBtn" title="Start recording" aria-label="Start recording">
                   <i class="fa-solid fa-microphone"></i>
                 </button>
                 <!-- Send -->
@@ -187,7 +187,8 @@
           <!-- Single selected tute question (matches tuteModule QuestionSchema) -->
           <div class="active-question hidden" id="activeQuestion">
             <div class="question-topline">
-              <span id="questionTimer" class="question-timer" aria-live="polite"></span>
+              <span id="questionTimer" class="question-timer" aria-live="off"></span>
+              <span id="questionTimerAnnouncement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></span>
               <span id="questionCount"></span>
             </div>
 

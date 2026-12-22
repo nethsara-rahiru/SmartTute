@@ -122,6 +122,7 @@
   const waitingCopy = document.querySelector('#waitingCopy');
   const activeBox = document.querySelector('#activeQuestion');
   const questionTimerEl = document.querySelector('#questionTimer');
+  const questionTimerAnnouncement = document.querySelector('#questionTimerAnnouncement');
   const questionCount = document.querySelector('#questionCount');
   const liveQBadge = document.querySelector('#liveQBadge');
   const questionTitle = document.querySelector('#questionTitle');
@@ -393,7 +394,7 @@
       body: options.body ? JSON.stringify(options.body) : undefined
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Request failed (' + res.status + ')');
+    if (!res.ok) { const error = new Error(data.error || 'Request failed (' + res.status + ')'); error.status = res.status; throw error; }
     return data;
   }
 
@@ -674,10 +675,14 @@
   function startTimer(seconds) {
     clearTimer();
     timeLeft = Math.max(5, Number(seconds) || 60);
+    if (questionTimerAnnouncement) questionTimerAnnouncement.textContent = '';
     updateTimerDisplay();
     timerInterval = setInterval(() => {
       timeLeft -= 1;
       updateTimerDisplay();
+      if (questionTimerAnnouncement && (timeLeft === 30 || timeLeft === 10 || timeLeft === 0)) {
+        questionTimerAnnouncement.textContent = timeLeft === 0 ? 'Time is up.' : timeLeft + ' seconds remaining.';
+      }
       if (timeLeft <= 0) { clearTimer(); finishCheckpoint(true); }
     }, 1000);
   }
@@ -1244,7 +1249,7 @@
   let currentAccountPromise;
   function getCurrentAccount() {
     if (!currentAccountPromise) {
-      currentAccountPromise = (window.SmartTuteSession || apiFetch('/api/auth/me')).then(data => data.user);
+      currentAccountPromise = (window.AgraaSession || apiFetch('/api/auth/me')).then(data => data.user);
     }
     return currentAccountPromise;
   }
@@ -1316,10 +1321,14 @@
       e.preventDefault();
       const code = String(classCodeInput ? classCodeInput.value : '').trim();
       if (!code) { showCodeGate('Please enter a Session ID or Class ID.'); return; }
-
-      // Try API session lookup first
+      const submit = classCodeForm.querySelector('button[type="submit"]');
+      if (submit && submit.disabled) return;
+      const label = submit ? submit.textContent : '';
+      if (submit) { submit.disabled = true; submit.textContent = 'Checking code…'; }
+      if (classCodeError) classCodeError.classList.add('hidden');
       try {
-        const session = await apiFetch('/api/sessions/' + code);
+      try {
+        const session = await apiFetch('/api/sessions/' + encodeURIComponent(code));
         pendingSession = session;
         const url = new URL(window.location.href);
         url.searchParams.set('sessionId', code);
@@ -1327,18 +1336,27 @@
         window.history.replaceState({}, '', url);
         await prepareJoin(session);
         return;
-      } catch (_) { }
+      } catch (err) {
+        if (err.status !== 404) {
+          showCodeGate('Unable to check the code. Check your connection and try again.');
+          return;
+        }
+      }
 
-      // Try API class lookup (direct class access / teacher preview)
       try {
-        const classData = await apiFetch('/api/classes/' + code);
+        const classData = await apiFetch('/api/classes/' + encodeURIComponent(code));
         const url = new URL(window.location.href);
         url.searchParams.set('classId', code);
         url.searchParams.delete('sessionId');
         window.history.replaceState({}, '', url);
         startClass(classData, null, 0);
         return;
-      } catch (_) { }
+      } catch (err) {
+        if (err.status !== 404) {
+          showCodeGate('Unable to check the code. Check your connection and try again.');
+          return;
+        }
+      }
 
       // localStorage fallback for direct class
       const localClass = loadPublishedClassLocal(code);
@@ -1352,6 +1370,9 @@
       }
 
       showCodeGate('No session or class found for "' + code + '". Check the ID and try again.');
+      } finally {
+        if (submit) { submit.disabled = false; submit.textContent = label; }
+      }
     });
   }
 

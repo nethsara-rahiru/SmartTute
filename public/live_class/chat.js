@@ -155,6 +155,8 @@
         chatVoiceBar.classList.remove('hidden');
         chatForm.querySelector('.chat-input-row').classList.add('recording');
         chatVoiceBtn.querySelector('i').className = 'fa-solid fa-stop';
+        chatVoiceBtn.title = 'Stop and send recording';
+        chatVoiceBtn.setAttribute('aria-label', 'Stop and send recording');
 
         // Update voice timer every second
         voiceTimerInt = setInterval(() => {
@@ -218,6 +220,8 @@
     chatVoiceBar.classList.add('hidden');
     chatForm.querySelector('.chat-input-row').classList.remove('recording');
     chatVoiceBtn.querySelector('i').className = 'fa-solid fa-microphone';
+    chatVoiceBtn.title = 'Start recording';
+    chatVoiceBtn.setAttribute('aria-label', 'Start recording');
     chatVoiceTimer.textContent = '0:00';
     if (mediaRecorder.state !== 'inactive') mediaRecorder.stop();
   }

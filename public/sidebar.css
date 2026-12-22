@@ -126,6 +126,9 @@
     filter: brightness(0);
 }
 
+body.dark-mode .st-sidebar-logo,
+body.dark-theme .st-sidebar-logo { filter: none; }
+
 /* Close Button */
 .st-sidebar-close {
     position: absolute;
