@@ -36,20 +36,26 @@
             $('tabs').hidden = true; $('heading').textContent = 'Your profile'; $('description').textContent = 'A familiar face in your classroom.';
             $('emailField').hidden = true; $('email').required = false; $('passwordField').hidden = true; $('password').required = false;
             $('photoField').hidden = false; $('name').value = user.name; $('roleLabel').textContent = 'Account role: ' + user.role;
-            $('photoPreview').src = user.avatar || initials(user); $('submit').textContent = 'Save profile'; $('footnote').textContent = 'Only administrators can change account roles.';
+            $('photoPreview').src = user.avatar || initials(user); $('submit').textContent = 'Save profile'; $('footnote').textContent = user.emailVerified ? 'Your email address is verified.' : 'Verify your email address to keep your account secure.';
+            if (!user.emailVerified) $('resendVerification').hidden = false;
         } else if (user) {
             $('signedIn').hidden = false; $('continueLink').href = destination(user); $('loading').hidden = true; return;
         } else if (mode === 'login') {
             $('heading').textContent = 'Welcome back'; $('description').textContent = 'Sign in and pick up where you left off.';
             $('nameField').hidden = true; $('name').required = false; $('submit').textContent = 'Sign in ↗';
             $('password').autocomplete = 'current-password'; $('password').removeAttribute('minlength'); $('passwordHint').textContent = 'Enter your account password.';
-            $('footnote').textContent = 'New here? Choose Sign up to create a student account.';
+            $('footnote').textContent = 'New here? Choose Sign up to create a student account.'; $('forgotPassword').hidden = false;
         }
         $('loading').hidden = true; $('accountForm').hidden = false;
     } catch (_) { $('loading').textContent = 'Unable to connect. Refresh this page to try again.'; return; }
     $('showPassword').addEventListener('click', () => {
         const show = $('password').type === 'password'; $('password').type = show ? 'text' : 'password';
         $('showPassword').textContent = show ? 'Hide' : 'Show'; $('showPassword').setAttribute('aria-label', show ? 'Hide password' : 'Show password'); $('showPassword').setAttribute('aria-pressed', String(show));
+    });
+    $('resendVerification').addEventListener('click', async () => {
+        $('resendVerification').disabled = true;
+        try { const data = await request('verify-email/request', 'POST', {}); message(data.message, true); }
+        catch (err) { message(err.message); } finally { $('resendVerification').disabled = false; }
     });
     $('photo').addEventListener('change', async () => {
         const file = $('photo').files[0]; if (!file) return;

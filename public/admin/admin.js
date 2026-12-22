@@ -5,6 +5,19 @@
         const res = await fetch('/api/admin/' + path, { cache: 'no-store', ...options }); const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Unable to complete request.'); return data;
     }
+    (async () => {
+        const target = document.querySelector('#systemMetrics'), label = document.querySelector('#systemStatus');
+        try {
+            const data = await api('system-status');
+            label.textContent = `System ${data.status} · Database ${data.database} · Updated just now`;
+            const items = [
+                ['Registered users', data.metrics.users], ['Verified emails', data.metrics.verifiedUsers], ['Active sessions', data.metrics.activeSessions],
+                ['Published classes', data.metrics.classes], ['Live / recent sessions', data.metrics.liveSessions], ['Messages (24h)', data.metrics.messages24h],
+                ['Memory usage', data.metrics.memoryMb + ' MB'], ['Uptime', Math.floor(data.uptimeSeconds / 3600) + 'h']
+            ];
+            items.forEach(([name, value]) => { const card = document.createElement('div'); card.className = 'system-metric'; const number = document.createElement('strong'); number.textContent = value; const text = document.createElement('span'); text.textContent = name; card.append(number, text); target.append(card); });
+        } catch (err) { label.textContent = err.message; }
+    })();
     document.querySelector('#search').addEventListener('submit', async e => {
         e.preventDefault(); const submit = document.querySelector('#searchButton'); submit.disabled = true; result.replaceChildren(); status.textContent = 'Finding account…';
         try {

@@ -2,6 +2,12 @@
 
 Run `npm ci` and `npm start` with MongoDB available. `CONNECTION_STRING` selects the database (default: `mongodb://localhost:27017/SmartTute`). Accounts, hashed session tokens, and login rate counters are stored in MongoDB.
 
+## Email verification and password resets
+
+Agraa creates one-hour, single-use verification and password-reset links. Token values are stored only as SHA-256 hashes. Configure delivery with `APP_ORIGIN`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM`. Without SMTP, links are written to the local development console only; production never logs reset or verification links.
+
+The System Administration page and `/api/admin/system-status` are restricted to accounts with the `admin` role. It reports aggregate operational counts and process health, never user directories or credentials.
+
 - `/auth/?mode=register`: create a student account. Public registration cannot assign roles.
 - `/auth/?mode=login`: sign in with email and password.
 - `/auth/?mode=profile`: edit your name and profile picture. An initials avatar is used until a photo is uploaded.

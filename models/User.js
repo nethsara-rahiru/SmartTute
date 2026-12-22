@@ -5,6 +5,7 @@ const schema = new mongoose.Schema({
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ['student', 'teacher', 'admin'], default: 'student' },
+    emailVerified: { type: Boolean, default: false },
     avatar: { type: String, default: '' }
 }, { timestamps: true });
 

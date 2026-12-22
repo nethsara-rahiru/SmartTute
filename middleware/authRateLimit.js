@@ -11,7 +11,7 @@ const Counter = mongoose.model('AuthRateLimit', new mongoose.Schema({
 module.exports = asyncRoute(async (req, res, next) => {
     const windowMs = 15 * 60 * 1000;
     const bucket = Math.floor(Date.now() / windowMs);
-    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : (req.user && req.user.email) || '';
     for (const [identity, max] of [[`ip:${req.ip}`, 100], [`email:${email}`, 15]]) {
         const key = createHash('sha256').update(`${identity}:${bucket}`).digest('hex');
         const counter = await Counter.findOneAndUpdate({ key }, {
