@@ -461,6 +461,8 @@ body.dark-mode .brand-logo { filter: none; }
     cursor: default;
 }
 
+.video-keyboard-hint { margin: 10px 2px; color: var(--text-secondary); font-size: 12px; }
+
 /* ── Video loader overlay ── */
 .video-loader {
     position: absolute;

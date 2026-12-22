@@ -662,6 +662,23 @@
   const completed = new Set();
   let pollInterval = null;
 
+  document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat) return;
+    if (![' ', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    if (event.target.closest('input, textarea, select, button, a, [contenteditable]:not([contenteditable="false"]), [role="dialog"]') || document.querySelector('dialog[open]')) return;
+    if (!liveClassPage || liveClassPage.classList.contains('hidden') || activeIndex !== -1 || !player || typeof player.getPlayerState !== 'function') return;
+    const state = player.getPlayerState();
+    if (typeof state !== 'number' || state === -1) return;
+    event.preventDefault();
+    if (event.key === ' ') {
+      if (state === 1) player.pauseVideo(); else player.playVideo();
+    } else if (typeof player.getCurrentTime === 'function' && typeof player.seekTo === 'function') {
+      const duration = Number(player.getDuration && player.getDuration()) || Infinity;
+      const target = Math.max(0, Math.min(duration, player.getCurrentTime() + (event.key === 'ArrowRight' ? 5 : -5)));
+      player.seekTo(target, true);
+    }
+  });
+
   function clearTimer() {
     if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
   }

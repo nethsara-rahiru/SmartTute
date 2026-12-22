@@ -121,8 +121,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function extractVideoId(url) {
-        const m = url.match(/^.*(youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/);
-        return (m && m[2].length === 11) ? m[2] : null;
+        try {
+            const parsed = new URL(url);
+            if (!['http:', 'https:'].includes(parsed.protocol)) return null;
+            const host = parsed.hostname.toLowerCase();
+            let id = null;
+            if (host === 'youtu.be') id = parsed.pathname.split('/')[1];
+            else if (['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com'].includes(host)) {
+                id = parsed.pathname === '/watch' ? parsed.searchParams.get('v') : parsed.pathname.match(/^\/(?:embed|shorts|live|v)\/([^/]+)/)?.[1];
+            }
+            return /^[A-Za-z0-9_-]{11}$/.test(id || '') ? id : null;
+        } catch (_) { return null; }
     }
 
     if (btnLoadYt) {
@@ -686,6 +695,25 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    document.addEventListener('keydown', event => {
+        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat) return;
+        if (![' ', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+        if (event.target.closest('input, textarea, select, button, a, [contenteditable]:not([contenteditable="false"]), [role="dialog"]') || document.querySelector('dialog[open], .modal-backdrop:not(.hidden)')) return;
+        if (!player || !isPlayerReady || !player.getPlayerState || (previewQOverlay && !previewQOverlay.classList.contains('hidden'))) return;
+        const state = player.getPlayerState();
+        if (typeof state !== 'number' || state === -1) return;
+        event.preventDefault();
+        if (event.key === ' ') {
+            if (state === 1) player.pauseVideo(); else player.playVideo();
+        } else {
+            const duration = player.getDuration() || videoDuration;
+            const target = Math.max(0, Math.min(duration, player.getCurrentTime() + (event.key === 'ArrowRight' ? 5 : -5)));
+            player.seekTo(target, true);
+            activeTriggeredCpId = null;
+            setPlayheadTime(target, { seek: false });
+        }
+    });
+
     /* QUESTION SERIALIZATION (full tuteModule shape → live class) */
     function answersToObject(answers) {
         if (!answers) return {};
@@ -775,7 +803,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function buildPublishedClass(classId) {
         const titleInput = document.getElementById('classTitleInput');
-        const videoId = extractVideoId(ytUrlInput ? ytUrlInput.value : '') || 'M7lc1UVf-VE';
+        const videoId = extractVideoId(ytUrlInput ? ytUrlInput.value.trim() : '');
         const sorted = checkpoints.slice().sort((a, b) => a.time - b.time);
 
         return {
@@ -878,16 +906,24 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /* SAVE CLASS (publish/share moved to Session Scheduler) */
+    function validateClass() {
+        if (!extractVideoId(ytUrlInput ? ytUrlInput.value.trim() : '')) {
+            alert('Add a valid YouTube video link before continuing.');
+            if (ytUrlInput) ytUrlInput.focus();
+            return false;
+        }
+        if (checkpoints.length && (!selectedTute || !Array.isArray(selectedTute.questions) || checkpoints.some(cp => {
+            const indices = cp.questionIndices || [cp.questionIndex];
+            return !indices.length || indices.some(index => !Number.isInteger(index) || !selectedTute.questions[index]);
+        }))) {
+            alert('Select the worksheet and valid questions for every checkpoint, or remove the checkpoints.');
+            return false;
+        }
+        return true;
+    }
     if (btnPublishClass) {
         btnPublishClass.addEventListener('click', () => {
-            if (!checkpoints.length) {
-                alert('Add at least one question checkpoint to the timeline before saving.');
-                return;
-            }
-            if (!selectedTute) {
-                alert('Select a Tute worksheet so checkpoints have questions to ask.');
-                return;
-            }
+            if (!validateClass()) return;
 
             const classId  = editingClassId || ('ST-CLASS-' + Math.floor(1000 + Math.random() * 9000));
             const classData = savePublishedClass(buildPublishedClass(classId));
@@ -913,14 +949,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (btnPreviewToggle) {
         btnPreviewToggle.addEventListener('click', () => {
-            if (!checkpoints.length) {
-                alert('Add at least one checkpoint before running a test.');
-                return;
-            }
-            if (!selectedTute) {
-                alert('Select a Tute worksheet so the live class has questions.');
-                return;
-            }
+            if (!validateClass()) return;
             const draftId = 'ST-TEST-' + Date.now();
             savePublishedClass(buildPublishedClass(draftId));
             window.open('/live_class/index.html?classId=' + encodeURIComponent(draftId), '_blank');
