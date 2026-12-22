@@ -9,37 +9,37 @@
         const target = document.querySelector('#systemMetrics'), label = document.querySelector('#systemStatus');
         label.setAttribute('aria-live', 'off');
         const history = new Map();
-        const maxSamples = 60;
+        const historyWindowMs = 30000;
+        const graphMetrics = new Set(['Active sessions', 'Messages (24h)', 'Memory usage (MB)']);
         function metricCard(name, value, display) {
-            const samples = history.get(name) || [];
-            samples.push(Number(value));
-            if (samples.length > maxSamples) samples.shift();
-            history.set(name, samples);
             const card = document.createElement('div'); card.className = 'system-metric';
             const number = document.createElement('strong'); number.textContent = display;
             const text = document.createElement('span'); text.textContent = name;
+            card.append(number, text);
+            if (!graphMetrics.has(name)) return card;
+            const now = Date.now();
+            const samples = (history.get(name) || []).filter(sample => sample.time >= now - historyWindowMs);
+            samples.push({ time: now, value: Number(value) });
+            history.set(name, samples);
             const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
             svg.setAttribute('viewBox', '0 0 100 32'); svg.setAttribute('preserveAspectRatio', 'none');
             svg.setAttribute('aria-hidden', 'true'); svg.classList.add('metric-graph');
-            const min = Math.min(...samples), max = Math.max(...samples), range = max - min;
+            const min = Math.min(...samples.map(sample => sample.value)), max = Math.max(...samples.map(sample => sample.value)), range = max - min;
             const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-            const points = samples.length === 1 ? `0,16 100,16` : samples.map((sample, index) => {
-                const x = index * 100 / (samples.length - 1);
-                const y = range ? 28 - (sample - min) * 24 / range : 16;
+            const points = samples.map(sample => {
+                const x = 100 - (now - sample.time) * 100 / historyWindowMs;
+                const y = range ? 28 - (sample.value - min) * 24 / range : 16;
                 return `${x.toFixed(1)},${y.toFixed(1)}`;
             }).join(' ');
-            line.setAttribute('points', points); svg.append(line);
+            line.setAttribute('points', samples.length === 1 ? `${points} ${points}` : points); svg.append(line);
             const rangeLabel = document.createElement('small'); rangeLabel.className = 'metric-range';
-            rangeLabel.textContent = samples.length === 1 ? 'Collecting history…' : `Recent range: ${min}–${max}`;
-            card.append(number, text, svg, rangeLabel); return card;
+            rangeLabel.textContent = samples.length === 1 ? 'Collecting 30-second history…' : `Last 30 seconds · range: ${min}–${max}`;
+            card.append(svg, rangeLabel); return card;
         }
-        const refresh = document.createElement('button');
-        refresh.type = 'button'; refresh.className = 'secondary health-refresh'; refresh.textContent = 'Refresh';
-        document.querySelector('#healthTitle').insertAdjacentElement('afterend', refresh);
         let loading = false;
         async function loadHealth() {
             if (loading) return;
-            loading = true; refresh.disabled = true; refresh.textContent = 'Refreshing…';
+            loading = true;
             target.setAttribute('aria-busy', 'true');
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 15000);
@@ -55,11 +55,10 @@
                 const cards = items.map(([name, value, display]) => metricCard(name, value, display));
                 target.replaceChildren(...cards);
             } catch (_) { label.textContent = 'Unable to refresh system health. Please try again.'; }
-            finally { clearTimeout(timeout); target.removeAttribute('aria-busy'); loading = false; refresh.disabled = false; refresh.textContent = 'Refresh'; }
+            finally { clearTimeout(timeout); target.removeAttribute('aria-busy'); loading = false; }
         }
-        refresh.addEventListener('click', loadHealth);
-        document.addEventListener('visibilitychange', () => { if (!document.hidden) { history.clear(); loadHealth(); } });
-        setInterval(() => { if (!document.hidden) loadHealth(); }, 1000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) loadHealth(); });
+        setInterval(loadHealth, 1000);
         loadHealth();
     })();
     (async () => {
