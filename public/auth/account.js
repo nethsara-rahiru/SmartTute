@@ -63,7 +63,7 @@
         item('Your profile', '/auth/?mode=profile');
         item('Dashboard', '/dashboard/');
         if (user.role === 'admin') item('Manage accounts', '/admin/');
-        item('Class workspace', '/class_library/');
+        if (user.role === 'teacher' || user.role === 'admin') item('Class workspace', '/class_library/');
         item('Join a class', '/live_class/');
         const logout = document.createElement('button'); logout.textContent = 'Sign out'; logout.type = 'button';
         const error = document.createElement('p'); error.setAttribute('role', 'status'); panel.append(logout, error);

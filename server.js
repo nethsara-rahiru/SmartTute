@@ -6,7 +6,7 @@ const tuteRoutes = require('./routes/tuteRoutes');
 const sessionRoutes = require('./routes/sessionRoutes');
 const classRoutes = require('./routes/classRoutes');
 const chatRoutes = require('./routes/chatRoutes');
-const { loadUser, sameOrigin, requireUser } = require('./middleware/auth');
+const { loadUser, sameOrigin, requireRole } = require('./middleware/auth');
 const { requiredRoles } = require('./services/pageAccess');
 
 const app = express();
@@ -38,7 +38,7 @@ app.use((req, res, next) => {
 app.use(express.static(path.join(__dirname, 'public')));
 
 // API Routes
-app.use('/api/tutes', requireUser, tuteRoutes);
+app.use('/api/tutes', requireRole('teacher', 'admin'), tuteRoutes);
 app.use('/api/sessions', sessionRoutes);
 app.use('/api/classes', classRoutes);
 app.use('/api/chat', chatRoutes);

@@ -1,18 +1,18 @@
 // Keep page authorization and the navigation exposed to each account in sync.
-// These are workspace pages: any signed-in account can open them.  Keep the
-// name for backwards compatibility with callers that use this exported list.
-const teacherSections = ['dashboard', 'tute_library', 'tute_lab', 'class_library', 'class_organizer', 'session_scheduler', 'session_dashboard', 'schedules', 'live_chatbox'];
+const teacherSections = ['tute_library', 'tute_lab', 'class_library', 'class_organizer', 'session_scheduler', 'session_dashboard', 'schedules', 'live_chatbox'];
 const studentSections = ['', 'index.html', 'auth', 'live_class'];
 function allowedSections(user) {
     // Live Class links are public; the rest of the workspace requires an account.
     if (!user) return [...studentSections];
-    const sections = [...studentSections, ...teacherSections];
+    const sections = [...studentSections, 'dashboard'];
+    if (['teacher', 'admin'].includes(user.role)) sections.push(...teacherSections);
     if (user.role === 'admin') sections.push('admin');
     return sections;
 }
 function requiredRoles(section) {
     if (section === 'admin') return ['admin'];
-    if (teacherSections.includes(section)) return ['student', 'teacher', 'admin'];
+    if (section === 'dashboard') return ['student', 'teacher', 'admin'];
+    if (teacherSections.includes(section)) return ['teacher', 'admin'];
     return null;
 }
 const navigationItems = [

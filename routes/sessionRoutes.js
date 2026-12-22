@@ -1,22 +1,23 @@
 const express = require('express');
 const router = express.Router();
 const sessionController = require('../controllers/sessionController');
-const { requireUser } = require('../middleware/auth');
+const { requireRole } = require('../middleware/auth');
+const requireStaff = requireRole('teacher', 'admin');
 const participant = require('../middleware/participant');
 
 // GET /api/sessions          — list all
 // POST /api/sessions         — create new
 router.route('/')
-    .get(requireUser, sessionController.getAllSessions)
-    .post(requireUser, sessionController.createSession);
+    .get(requireStaff, sessionController.getAllSessions)
+    .post(requireStaff, sessionController.createSession);
 
 // GET    /api/sessions/:sessionId  — fetch one
 // PUT    /api/sessions/:sessionId  — update (fields or isOpen toggle)
 // DELETE /api/sessions/:sessionId  — delete
 router.route('/:sessionId')
     .get(sessionController.getSession)
-    .put(requireUser, sessionController.updateSession)
-    .delete(requireUser, sessionController.deleteSession);
+    .put(requireStaff, sessionController.updateSession)
+    .delete(requireStaff, sessionController.deleteSession);
 
 // POST /api/sessions/:sessionId/join — student joins (validates window, records name)
 router.post('/:sessionId/join', participant(true), sessionController.joinSession);

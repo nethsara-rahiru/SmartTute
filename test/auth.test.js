@@ -45,10 +45,10 @@ test('invalid passwords, duplicate accounts, wrong login and cross-origin writes
     assert.equal((await request('/api/auth/login', { method: 'POST', body: { email: credentials.email, password: 'incorrect' } })).status, 401);
     assert.equal((await request('/api/auth/register', { method: 'POST', requestOrigin: 'https://other.example', body: credentials })).status, 403);
 });
-test('signed-in users can use the workspace while admin actions remain restricted', async () => {
+test('students are denied staff management but retain their profile', async () => {
     assert.equal((await request('/tute_library/')).status, 302);
-    assert.equal((await request('/tute_library/', { cookie: studentCookie })).status, 200);
-    assert.equal((await request('/api/classes', { method: 'POST', cookie: studentCookie, body: { classId: 'bad' } })).status, 200);
+    assert.equal((await request('/tute_library/', { cookie: studentCookie })).status, 403);
+    assert.equal((await request('/api/classes', { method: 'POST', cookie: studentCookie, body: { classId: 'bad' } })).status, 403);
     assert.equal((await request('/api/admin/users?email=' + credentials.email, { cookie: studentCookie })).status, 403);
     assert.equal((await request('/api/admin/users/' + studentId + '/role', { method: 'PATCH', cookie: studentCookie, body: { role: 'teacher' } })).status, 403);
     const profile = await request('/api/auth/profile', { method: 'PATCH', cookie: studentCookie, body: { name: 'Ayesha', role: 'admin' } });
@@ -59,18 +59,19 @@ test('every workspace page and encoded URL requires sign-in, while admin remains
     for (const section of [...teacherSections, 'admin']) {
         for (const path of [`/${section}/`, `/${section}/index.html`, `/%${section.charCodeAt(0).toString(16)}${section.slice(1)}/index.html`]) {
             const denied = await request(path, { cookie: studentCookie });
-            assert.equal(denied.status, section === 'admin' ? 403 : 200, path);
+            assert.equal(denied.status, 403, path);
             assert.equal((await request(path)).status, 302, `anonymous ${path}`);
         }
     }
-    for (const path of ['/', '/auth/?mode=profile', '/live_class/']) {
+    for (const path of ['/', '/dashboard/', '/auth/?mode=profile', '/live_class/']) {
         assert.equal((await request(path, { cookie: studentCookie })).status, 200, path);
     }
-    for (const path of ['/api/tutes', '/api/classes', '/api/sessions']) assert.equal((await request(path, { cookie: studentCookie })).status, 200, path);
+    for (const path of ['/api/tutes', '/api/classes', '/api/sessions']) assert.equal((await request(path, { cookie: studentCookie })).status, 403, path);
     assert.equal((await request('/api/admin/users?email=test@example.test', { cookie: studentCookie })).status, 403);
     const me = await request('/api/auth/me', { cookie: studentCookie });
-    assert.deepEqual(me.data.allowedSections, ['', 'index.html', 'auth', 'live_class', ...teacherSections]);
-    assert(me.data.navigation.some(item => item.section === 'class_organizer'));
+    assert.deepEqual(me.data.allowedSections, ['', 'index.html', 'auth', 'live_class', 'dashboard']);
+    assert(!me.data.navigation.some(item => item.section === 'class_organizer'));
+    assert(me.data.navigation.some(item => item.section === 'dashboard'));
     const { navigationFor } = require('../services/pageAccess');
     const teacherNavigation = navigationFor({ role: 'teacher' });
     assert(teacherNavigation.some(item => item.section === 'class_organizer'));
@@ -101,7 +102,8 @@ test('only admins promote students; changes take effect in an existing session; 
     assert.equal((await request('/api/admin/users/' + studentId + '/role', { method: 'PATCH', cookie: adminCookie, body: { role: 'admin' } })).status, 400);
     assert.equal((await request('/api/admin/users/' + registered.data.user.id + '/role', { method: 'PATCH', cookie: adminCookie, body: { role: 'student' } })).status, 404);
     await request('/api/admin/users/' + studentId + '/role', { method: 'PATCH', cookie: adminCookie, body: { role: 'student' } });
-    assert.equal((await request('/tute_library/', { cookie: studentCookie })).status, 200);
+    assert.equal((await request('/tute_library/', { cookie: studentCookie })).status, 403);
+    assert.equal((await request('/api/classes', { cookie: studentCookie })).status, 403);
 });
 test('class checkpoints preserve ordered question batches for the live class', async () => {
     const payload = {
@@ -124,6 +126,35 @@ test('class checkpoints preserve ordered question batches for the live class', a
     const publicClass = await request('/api/classes/BATCH-TEST');
     assert.equal(publicClass.status, 200);
     assert.deepEqual(publicClass.data.checkpoints[0].questions.map(question => question.title), ['First batch question', 'Second batch question']);
+});
+test('teacher and admin management is restricted across page and API routes', async () => {
+    const registered = await request('/api/auth/register', { method: 'POST', body: { ...credentials, email: 'teacher@example.test' } });
+    await User.updateOne({ _id: registered.data.user.id }, { $set: { role: 'teacher' } });
+    const teacherCookie = registered.cookie;
+    const { teacherSections } = require('../services/pageAccess');
+    for (const section of teacherSections) {
+        assert.equal((await request('/' + section + '/', { cookie: studentCookie })).status, 403, section);
+        for (const cookie of [teacherCookie, adminCookie]) assert.equal((await request('/' + section + '/', { cookie })).status, 200, section);
+    }
+    const management = [
+        ['/api/tutes', 'GET'], ['/api/tutes', 'POST'],
+        ['/api/tutes/000000000000000000000000', 'GET'], ['/api/tutes/000000000000000000000000', 'PUT'], ['/api/tutes/000000000000000000000000', 'DELETE'],
+        ['/api/classes', 'GET'], ['/api/classes', 'POST'],
+        ['/api/sessions', 'GET'], ['/api/sessions', 'POST'],
+        ['/api/sessions/NONEXISTENT', 'PUT'], ['/api/sessions/NONEXISTENT', 'DELETE']
+    ];
+    for (const [path, method] of management) {
+        const body = method === 'POST' || method === 'PUT' ? {} : undefined;
+        assert.equal((await request(path, { method, body, cookie: studentCookie })).status, 403, `${method} ${path}`);
+        assert.equal((await request(path, { method, body })).status, 401, `anonymous ${method} ${path}`);
+        for (const cookie of [teacherCookie, adminCookie]) {
+            const response = await request(path, { method, body, cookie });
+            assert.notEqual(response.status, 403, `${method} ${path}`);
+            assert.notEqual(response.status, 401, `${method} ${path}`);
+        }
+    }
+    assert.equal((await request('/api/classes/BATCH-TEST', { cookie: studentCookie })).status, 200);
+    assert.equal((await request('/api/classes/BATCH-TEST')).status, 200);
 });
 test('student attendance uses account identity and does not expose the participant list', async () => {
     await LessonSession.create({ sessionId: 'AUTH-TEST', classId: 'TEST-CLASS', mode: 'open_anytime', isOpen: true });
