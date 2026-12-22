@@ -131,6 +131,13 @@
         try {
             const { user, navigation } = await window.AgraaSession;
 
+            // The logo returns signed-in users to their workspace; guests keep the public homepage.
+            document.querySelectorAll('.st-sidebar-brand, .rail-brand, .cb-brand, .dashboard-brand, a.brand:has(img.brand-logo), footer a.brand:has(img)').forEach(brand => {
+                brand.href = user ? '/dashboard/' : '/';
+                brand.setAttribute('aria-label', user ? 'Agraa dashboard' : 'Agraa home');
+                if (brand.hasAttribute('title')) brand.title = user ? 'Agraa dashboard' : 'Agraa home';
+            });
+
             links.replaceChildren();
 
             for (const item of navigation) {
