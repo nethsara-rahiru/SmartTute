@@ -5,18 +5,62 @@
         const res = await fetch('/api/admin/' + path, { cache: 'no-store', ...options }); const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Unable to complete request.'); return data;
     }
-    (async () => {
+    (() => {
         const target = document.querySelector('#systemMetrics'), label = document.querySelector('#systemStatus');
-        try {
-            const data = await api('system-status');
-            label.textContent = `System ${data.status} · Database ${data.database} · Updated just now`;
-            const items = [
-                ['Registered users', data.metrics.users], ['Verified emails', data.metrics.verifiedUsers], ['Active sessions', data.metrics.activeSessions],
-                ['Published classes', data.metrics.classes], ['Live / recent sessions', data.metrics.liveSessions], ['Messages (24h)', data.metrics.messages24h],
-                ['Memory usage', data.metrics.memoryMb + ' MB'], ['Uptime', Math.floor(data.uptimeSeconds / 3600) + 'h']
-            ];
-            items.forEach(([name, value]) => { const card = document.createElement('div'); card.className = 'system-metric'; const number = document.createElement('strong'); number.textContent = value; const text = document.createElement('span'); text.textContent = name; card.append(number, text); target.append(card); });
-        } catch (err) { label.textContent = err.message; }
+        label.setAttribute('aria-live', 'off');
+        const history = new Map();
+        const maxSamples = 60;
+        function metricCard(name, value, display) {
+            const samples = history.get(name) || [];
+            samples.push(Number(value));
+            if (samples.length > maxSamples) samples.shift();
+            history.set(name, samples);
+            const card = document.createElement('div'); card.className = 'system-metric';
+            const number = document.createElement('strong'); number.textContent = display;
+            const text = document.createElement('span'); text.textContent = name;
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('viewBox', '0 0 100 32'); svg.setAttribute('preserveAspectRatio', 'none');
+            svg.setAttribute('aria-hidden', 'true'); svg.classList.add('metric-graph');
+            const min = Math.min(...samples), max = Math.max(...samples), range = max - min;
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+            const points = samples.length === 1 ? `0,16 100,16` : samples.map((sample, index) => {
+                const x = index * 100 / (samples.length - 1);
+                const y = range ? 28 - (sample - min) * 24 / range : 16;
+                return `${x.toFixed(1)},${y.toFixed(1)}`;
+            }).join(' ');
+            line.setAttribute('points', points); svg.append(line);
+            const rangeLabel = document.createElement('small'); rangeLabel.className = 'metric-range';
+            rangeLabel.textContent = samples.length === 1 ? 'Collecting history…' : `Recent range: ${min}–${max}`;
+            card.append(number, text, svg, rangeLabel); return card;
+        }
+        const refresh = document.createElement('button');
+        refresh.type = 'button'; refresh.className = 'secondary health-refresh'; refresh.textContent = 'Refresh';
+        document.querySelector('#healthTitle').insertAdjacentElement('afterend', refresh);
+        let loading = false;
+        async function loadHealth() {
+            if (loading) return;
+            loading = true; refresh.disabled = true; refresh.textContent = 'Refreshing…';
+            target.setAttribute('aria-busy', 'true');
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 15000);
+            try {
+                const data = await api('system-status', { signal: controller.signal });
+                const updated = new Date(data.generatedAt);
+                label.textContent = `System ${data.status} · Database ${data.database} · Updated ${Number.isNaN(updated.getTime()) ? 'just now' : updated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}`;
+                const items = [
+                    ['Registered users', data.metrics.users, data.metrics.users], ['Verified emails', data.metrics.verifiedUsers, data.metrics.verifiedUsers], ['Active sessions', data.metrics.activeSessions, data.metrics.activeSessions],
+                    ['Published classes', data.metrics.classes, data.metrics.classes], ['Live / recent sessions', data.metrics.liveSessions, data.metrics.liveSessions], ['Messages (24h)', data.metrics.messages24h, data.metrics.messages24h],
+                    ['Memory usage (MB)', data.metrics.memoryMb, data.metrics.memoryMb + ' MB'], ['Uptime (seconds)', data.uptimeSeconds, Math.floor(data.uptimeSeconds / 3600) + 'h ' + Math.floor(data.uptimeSeconds % 3600 / 60) + 'm ' + data.uptimeSeconds % 60 + 's']
+                ];
+                const cards = items.map(([name, value, display]) => metricCard(name, value, display));
+                target.replaceChildren(...cards);
+            } catch (_) { label.textContent = 'Unable to refresh system health. Please try again.'; }
+            finally { clearTimeout(timeout); target.removeAttribute('aria-busy'); loading = false; refresh.disabled = false; refresh.textContent = 'Refresh'; }
+        }
+        refresh.addEventListener('click', loadHealth);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) { history.clear(); loadHealth(); } });
+        setInterval(() => { if (!document.hidden) loadHealth(); }, 1000);
+        loadHealth();
     })();
     (async () => {
         const list = document.querySelector('#recentAccounts'), label = document.querySelector('#recentStatus');
