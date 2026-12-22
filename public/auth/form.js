@@ -7,9 +7,9 @@
         const raw = params.get('next');
         if (raw) {
             const url = new URL(raw, location.origin);
-            if (url.origin === location.origin && url.pathname !== '/auth' && !url.pathname.startsWith('/auth/')) return url.pathname + url.search + url.hash;
+            if (url.origin === location.origin && url.pathname !== '/' && url.pathname !== '/index.html' && url.pathname !== '/auth' && !url.pathname.startsWith('/auth/')) return url.pathname + url.search + url.hash;
         }
-        return '/class_library/';
+        return '/dashboard/';
     }
     ['register', 'login'].forEach(tab => {
         $(tab + 'Tab').href = '?mode=' + tab + (params.get('next') ? '&next=' + encodeURIComponent(params.get('next')) : '');

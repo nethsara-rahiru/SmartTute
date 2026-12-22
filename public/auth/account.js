@@ -61,6 +61,7 @@
         panel.append(name, role);
         function item(text, href) { const a = document.createElement('a'); a.textContent = text; a.href = href; panel.append(a); }
         item('Your profile', '/auth/?mode=profile');
+        item('Dashboard', '/dashboard/');
         if (user.role === 'admin') item('Manage accounts', '/admin/');
         item('Class workspace', '/class_library/');
         item('Join a class', '/live_class/');

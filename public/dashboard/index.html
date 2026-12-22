@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Your Agraa dashboard and learning workspace.">
+  <title>Dashboard · Agraa</title>
+  <link rel="stylesheet" href="/sidebar.css">
+  <link rel="stylesheet" href="/dashboard/style.css">
+  <script defer src="/sidebar.js"></script>
+  <script defer src="/auth/account.js"></script>
+  <script defer src="/theme.js"></script>
+  <script defer src="/dashboard/app.js"></script>
+</head>
+<body>
+  <header class="dashboard-header">
+    <a class="dashboard-brand" href="/" aria-label="Agraa home"><img src="/Assets/Logos/Agraa-Logo-White.svg" alt="Agraa"></a>
+    <span class="header-spacer" aria-hidden="true"></span><span data-account-slot></span>
+  </header>
+  <main class="dashboard">
+    <section class="welcome" aria-labelledby="welcomeTitle">
+      <div><p class="eyebrow">YOUR LEARNING SPACE</p><h1 id="welcomeTitle">Welcome to your dashboard.</h1><p>Everything you need for your next step, all in one place.</p><a class="button button-gold" href="/live_class/">Join a class <span aria-hidden="true">↗</span></a><small>Have a code? Your tutor can help you get started.</small></div>
+      <div class="welcome-art" aria-hidden="true"><span>✳</span><p>Curiosity<br>starts here.</p></div>
+    </section>
+    <section class="quick-section" aria-labelledby="quickTitle">
+      <div class="section-heading"><div><p class="eyebrow">PICK UP WHERE YOU LEFT OFF</p><h2 id="quickTitle">Your workspace</h2></div><p>Jump straight into the tools you use most.</p></div>
+      <div class="quick-grid">
+        <a class="quick-card" href="/class_library/"><span class="card-icon" aria-hidden="true">▦</span><h3>Class library</h3><p>Explore and manage interactive classes.</p><span class="card-link">Open library ↗</span></a>
+        <a class="quick-card" href="/schedules/"><span class="card-icon" aria-hidden="true">◷</span><h3>Class schedules</h3><p>Find upcoming sessions and join links.</p><span class="card-link">View schedules ↗</span></a>
+        <a class="quick-card" href="/tute_library/"><span class="card-icon" aria-hidden="true">▤</span><h3>Tute library</h3><p>Browse your interactive worksheets.</p><span class="card-link">Explore tutes ↗</span></a>
+      </div>
+    </section>
+    <section class="account-strip" aria-labelledby="accountTitle"><div><p class="eyebrow">YOUR ACCOUNT</p><h2 id="accountTitle">Make it yours.</h2><p id="accountSummary">Loading account details…</p></div><a class="button button-outline" href="/auth/?mode=profile">View profile ↗</a></section>
+    <section class="admin-strip" id="adminSection" hidden><div><p class="eyebrow">ADMINISTRATION</p><h2>Manage your system.</h2><p>Review system health and manage account access.</p></div><a class="button button-outline" href="/admin/">Open administration ↗</a></section>
+  </main>
+  <footer>Made for curious minds. <span>© Agraa</span></footer>
+</body>
+</html>
