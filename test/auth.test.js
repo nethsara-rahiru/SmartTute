@@ -59,7 +59,7 @@ test('every workspace page and encoded URL requires sign-in, while admin remains
     for (const section of [...teacherSections, 'admin']) {
         for (const path of [`/${section}/`, `/${section}/index.html`, `/%${section.charCodeAt(0).toString(16)}${section.slice(1)}/index.html`]) {
             const denied = await request(path, { cookie: studentCookie });
-            assert.equal(denied.status, 200, path);
+            assert.equal(denied.status, section === 'admin' ? 403 : 200, path);
             assert.equal((await request(path)).status, 302, `anonymous ${path}`);
         }
     }
@@ -88,6 +88,11 @@ test('only admins promote students; changes take effect in an existing session; 
     await User.updateOne({ _id: registered.data.user.id }, { $set: { role: 'admin' } }); adminCookie = registered.cookie;
     const found = await request('/api/admin/users?email=' + credentials.email, { cookie: adminCookie });
     assert.equal(found.status, 200); assert.equal(found.data.users[0].id, studentId);
+    assert.equal((await request('/api/admin/users/recent')).status, 401);
+    assert.equal((await request('/api/admin/users/recent', { cookie: studentCookie })).status, 403);
+    const recent = await request('/api/admin/users/recent', { cookie: adminCookie });
+    assert.equal(recent.status, 200); assert(recent.data.emails.includes(credentials.email));
+    assert(recent.data.emails.includes('admin@example.test')); assert(recent.data.emails.length <= 10);
     const promoted = await request('/api/admin/users/' + studentId + '/role', { method: 'PATCH', cookie: adminCookie, body: { role: 'teacher' } });
     assert.equal(promoted.status, 200); assert.equal(promoted.data.user.role, 'teacher');
     assert.equal((await request('/tute_library/', { cookie: studentCookie })).status, 200);

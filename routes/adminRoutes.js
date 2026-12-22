@@ -28,6 +28,10 @@ router.get('/system-status', asyncRoute(async (req, res) => {
         metrics: { users, verifiedUsers, activeSessions, classes, liveSessions, messages24h, memoryMb: Math.round(memory.rss / 1024 / 1024) }
     });
 }));
+router.get('/users/recent', asyncRoute(async (req, res) => {
+    const users = await User.find({}, { email: 1, _id: 0 }).sort({ createdAt: -1, _id: -1 }).limit(10).lean();
+    res.json({ emails: users.map(user => user.email) });
+}));
 router.get('/users', asyncRoute(async (req, res) => {
     // Exact email search avoids exposing an unbounded directory of students.
     const email = typeof req.query.email === 'string' ? req.query.email.trim().toLowerCase() : '';
