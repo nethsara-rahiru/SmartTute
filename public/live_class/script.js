@@ -116,7 +116,7 @@
   const videoLoaderText = document.querySelector('#videoLoaderText');
   const videoLoaderSubstatus = document.querySelector('#videoLoaderSubstatus');
   const videoLoaderProgress = document.querySelector('#videoLoaderProgress');
-  const videoStartButton = document.querySelector('#videoStartButton');
+  const videoSoundButton = document.querySelector('#videoSoundButton');
   const questionBox = document.querySelector('#questionBox');
   const waiting = document.querySelector('#waitingQuestion');
   const waitingHeading = document.querySelector('#waitingHeading');
@@ -1084,7 +1084,7 @@
     if (videoLoaderText) videoLoaderText.textContent = 'Loading "' + lessonTitle + '"…';
     if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Connecting to video stream…';
     if (videoLoaderProgress) videoLoaderProgress.style.width = '0%';
-    if (videoStartButton) videoStartButton.classList.add('hidden');
+    if (videoSoundButton) videoSoundButton.classList.add('hidden');
 
     // Reveal the video only after five uninterrupted seconds of playback.
     const OVERLAY_HOLD_MS = 5000;
@@ -1092,6 +1092,7 @@
     let revealTimer = null;
     let startPromptTimer = null;
     let playerReady = false;
+    let triedMutedAutoplay = false;
     const bufferingOverlay = document.querySelector('#videoBuffering');
     const bufferingHint = document.querySelector('#videoBufferingHint');
     let bufferingWarning = null;
@@ -1122,7 +1123,6 @@
       // Duplicate PLAYING events must not restart an existing countdown.
       if (revealTimer !== null) return;
       clearTimeout(startPromptTimer);
-      if (videoStartButton) videoStartButton.classList.add('hidden');
       clearTimeout(bufferingWarning);
       bufferingWarning = null;
       if (bufferingOverlay && !bufferingOverlay.classList.contains('hidden')) {
@@ -1146,16 +1146,23 @@
 
     clearBuffering();
 
-    function offerManualStart() {
+    function retryMutedAutoplay() {
       if (loaderDismissed) return;
-      if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Select Play video to start your lesson.';
-      if (videoStartButton) videoStartButton.classList.remove('hidden');
+      if (!playerReady || triedMutedAutoplay) {
+        if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'The browser blocked video playback. Check your browser settings and refresh the page.';
+        return;
+      }
+      triedMutedAutoplay = true;
+      if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Starting video…';
+      player.mute();
+      player.playVideo();
+      if (videoSoundButton) videoSoundButton.classList.remove('hidden');
     }
-    if (videoStartButton) videoStartButton.onclick = () => {
-      if (player && typeof player.playVideo === 'function') player.playVideo();
+    if (videoSoundButton) videoSoundButton.onclick = () => {
+      if (player && typeof player.unMute === 'function') { player.unMute(); videoSoundButton.classList.add('hidden'); }
     };
     startPromptTimer = setTimeout(() => {
-      if (playerReady) offerManualStart();
+      if (playerReady) retryMutedAutoplay();
       else if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Unable to load the video player. Check your connection and refresh the page.';
     }, 10000);
 
@@ -1189,12 +1196,12 @@
             if (sessionSeekSec > 0) event.target.seekTo(sessionSeekSec, true);
             event.target.playVideo();
             clearTimeout(startPromptTimer);
-            startPromptTimer = setTimeout(offerManualStart, 3000);
+            startPromptTimer = setTimeout(retryMutedAutoplay, 3000);
             pollInterval = setInterval(checkVideoTime, 250);
 
 
           },
-          onAutoplayBlocked: offerManualStart,
+          onAutoplayBlocked: retryMutedAutoplay,
           onStateChange: (event) => {
             if (event.data === YT.PlayerState.BUFFERING) {
               showBuffering();
@@ -1222,7 +1229,7 @@
           },
           onError: () => {
             clearTimeout(startPromptTimer);
-            if (videoStartButton) videoStartButton.classList.add('hidden');
+            if (videoSoundButton) videoSoundButton.classList.add('hidden');
             clearBuffering();
             loaderDismissed = true;
             cancelReveal();
