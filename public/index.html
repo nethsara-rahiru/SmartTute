@@ -1012,17 +1012,21 @@
     }
 
     /* Landing-page account panel */
-    .account-dialog { width:min(100% - 32px, 510px); padding:0; border:0; border-radius:20px; background:var(--surface-card); color:var(--ink); box-shadow:0 28px 80px rgba(0,0,0,.32); }
-    .account-dialog::backdrop { background:rgba(20,18,13,.66); backdrop-filter:blur(5px); }
-    .account-dialog[open] { animation:account-panel-in .32s cubic-bezier(.2,.8,.2,1); }
-    .account-panel { padding:clamp(26px,5vw,42px); }
+    .account-dialog { width:min(100%, 535px); height:100dvh; max-height:none; margin:0 0 0 auto; padding:0; border:0; border-radius:0; background:var(--surface-card); color:var(--ink); box-shadow:-20px 0 70px rgba(0,0,0,.28); }
+    .account-dialog::backdrop { background:rgba(20,18,13,.58); backdrop-filter:blur(4px); }
+    .account-dialog[open] { animation:account-panel-in .38s cubic-bezier(.2,.8,.2,1); }
+    .account-panel { min-height:100%; padding:clamp(32px,6vw,64px) clamp(26px,6vw,58px); display:flex; flex-direction:column; justify-content:center; }
     .account-close { position:absolute; top:14px; right:14px; display:grid; place-items:center; width:36px; height:36px; padding:0; border:0; border-radius:50%; background:var(--surface-card-hover); color:var(--ink); font-size:24px; line-height:1; }
     .account-tabs { display:flex; gap:8px; padding:5px; margin:0 0 28px; border-radius:11px; background:var(--surface-card-hover); }
     .account-tabs button { flex:1; border:0; border-radius:8px; padding:10px 12px; background:transparent; color:var(--muted); font:600 14px var(--font-body,system-ui,sans-serif); }
     .account-tabs button[aria-selected=true] { background:var(--surface-card); color:var(--ink); box-shadow:0 2px 8px rgba(0,0,0,.08); }
     .account-panel h2 { font-size:clamp(30px,7vw,40px); letter-spacing:-1.8px; }
     .account-panel > p { margin-top:7px; color:var(--muted); font-size:14px; }
+    .account-steps { display:flex; gap:6px; margin:18px 0 3px; }
+    .account-step-dot { width:100%; height:4px; border-radius:999px; background:var(--line); transition:background .25s ease, transform .25s ease; }
+    .account-step-dot.active { background:var(--blue); transform:scaleY(1.2); }
     .account-form { margin-top:20px; }
+    .account-form [data-account-step][hidden] { display:none; }
     .account-form label { display:block; margin:16px 0 6px; font-size:13px; font-weight:650; }
     .account-form input { width:100%; padding:12px; border:1px solid var(--border-medium); border-radius:8px; background:var(--surface-input); color:var(--ink); font:inherit; }
     .account-form input:focus { outline:2px solid var(--blue); outline-offset:2px; }
@@ -1030,14 +1034,22 @@
     .account-password input { padding-right:64px; }
     .account-password button { position:absolute; top:4px; right:4px; padding:8px; border:0; background:transparent; color:var(--text-accent); font:600 12px var(--font-body,system-ui,sans-serif); }
     .account-hint { display:block; margin-top:5px; color:var(--muted); font-size:11px; }
-    .account-submit { width:100%; margin-top:22px; padding:14px; border:0; border-radius:8px; background:var(--blue); color:var(--on-brand); font:600 14px var(--font-body,system-ui,sans-serif); }
+    .account-actions { display:flex; gap:10px; margin-top:22px; }
+    .account-submit { flex:1; padding:14px; border:0; border-radius:8px; background:var(--blue); color:var(--on-brand); font:600 14px var(--font-body,system-ui,sans-serif); }
+    .account-back { padding:14px 16px; border:1px solid var(--line); border-radius:8px; background:transparent; color:var(--ink); font:600 14px var(--font-body,system-ui,sans-serif); }
     .account-submit:disabled { opacity:.55; cursor:wait; }
     .account-message { min-height:20px; margin:13px 0 0!important; color:var(--accent-rose,#b42318)!important; font-size:13px!important; }
     .account-message.success { color:var(--accent-emerald,#087443)!important; }
     .account-help { display:block; margin-top:16px; text-align:center; color:var(--text-accent); font-size:13px; }
-    @keyframes account-panel-in { from { opacity:0; transform:translateY(18px) scale(.98); } to { opacity:1; transform:none; } }
+    @keyframes account-panel-in { from { opacity:.45; transform:translateX(100%); } to { opacity:1; transform:none; } }
     .account-panel.is-switching > :not(.account-close) { animation:account-mode-switch .24s ease both; }
     @keyframes account-mode-switch { from { opacity:.35; transform:translateX(10px); } to { opacity:1; transform:none; } }
+    @media (max-width:700px) {
+      .account-dialog { width:100%; height:auto; min-height:0; max-height:min(88dvh, 760px); margin:auto 0 0; border-radius:24px 24px 0 0; box-shadow:0 -18px 65px rgba(0,0,0,.28); }
+      .account-dialog[open] { animation:account-sheet-in .34s cubic-bezier(.2,.8,.2,1); }
+      .account-panel { min-height:0; padding:28px 24px max(30px, env(safe-area-inset-bottom)); }
+      @keyframes account-sheet-in { from { opacity:.45; transform:translateY(100%); } to { opacity:1; transform:none; } }
+    }
   </style>
 
   <!-- Account & Theme Scripts -->
@@ -1380,12 +1392,13 @@
       </div>
       <h2 id="accountTitle">Create your account</h2>
       <p id="accountDescription">Start your AGRAA journey as a student.</p>
+      <div class="account-steps" id="accountSteps" aria-label="Registration progress" hidden><span class="account-step-dot active"></span><span class="account-step-dot"></span><span class="account-step-dot"></span></div>
       <form class="account-form" id="accountForm">
-        <div id="accountNameField"><label for="accountName">Your name</label><input id="accountName" name="name" autocomplete="name" maxlength="80" required></div>
-        <div><label for="accountEmail">Email address</label><input id="accountEmail" name="email" type="email" autocomplete="email" maxlength="254" required></div>
-        <div><label for="accountPassword">Password</label><div class="account-password"><input id="accountPassword" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="256" required aria-describedby="accountPasswordHint"><button id="accountShowPassword" type="button" aria-label="Show password" aria-pressed="false">Show</button></div><small class="account-hint" id="accountPasswordHint">Use at least 10 characters.</small></div>
+        <div id="accountNameField" data-account-step="1"><label for="accountName">Your name</label><input id="accountName" name="name" autocomplete="name" maxlength="80" required></div>
+        <div data-account-step="2"><label for="accountEmail">Email address</label><input id="accountEmail" name="email" type="email" autocomplete="email" maxlength="254" required><div id="accountWhatsappField"><label for="accountWhatsapp">WhatsApp number <span class="account-hint">(optional)</span></label><input id="accountWhatsapp" name="whatsapp" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="+94 77 123 4567"><small class="account-hint">Include your country code so your tutor can contact you.</small></div></div>
+        <div data-account-step="3"><label for="accountPassword">Password</label><div class="account-password"><input id="accountPassword" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="256" required aria-describedby="accountPasswordHint"><button id="accountShowPassword" type="button" aria-label="Show password" aria-pressed="false">Show</button></div><small class="account-hint" id="accountPasswordHint">Use at least 10 characters.</small></div>
         <p class="account-message" id="accountMessage" role="status" aria-live="polite"></p>
-        <button class="account-submit" id="accountSubmit" type="submit">Create student account ↗</button>
+        <div class="account-actions"><button class="account-back" id="accountBack" type="button" hidden>Back</button><button class="account-submit" id="accountSubmit" type="submit">Continue ↗</button></div>
       </form>
       <a class="account-help" id="accountForgot" href="/auth/reset-password.html" hidden>Forgot your password?</a>
     </div>

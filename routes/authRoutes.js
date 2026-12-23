@@ -10,6 +10,7 @@ const { allowedSections, navigationFor } = require('../services/pageAccess');
 const { appOrigin, sendAuthEmail } = require('../services/email');
 const router = express.Router();
 const normalizeEmail = value => typeof value === 'string' ? value.trim().toLowerCase() : '';
+const normalizeWhatsApp = value => typeof value === 'string' ? value.trim().replace(/[\s().-]/g, '') : '';
 const validPassword = value => typeof value === 'string' && value.length >= 10 && Buffer.byteLength(value) <= 256;
 // A fixed dummy hash keeps unknown-email requests on the password-derivation path too.
 const dummyHash = '00000000000000000000000000000000:' + '00'.repeat(64);
@@ -33,14 +34,15 @@ router.get('/me', (req, res) => res.json({ user: req.user ? publicUser(req.user)
 router.post('/register', rateLimit, asyncRoute(async (req, res) => {
     const email = normalizeEmail(req.body.email);
     const name = typeof req.body.name === 'string' ? req.body.name.trim() : '';
-    if (!name || name.length > 80 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || !validPassword(req.body.password)) {
-        return res.status(400).json({ error: 'Enter your name, a valid email, and a password of 10–256 bytes.' });
+    const whatsAppNumber = normalizeWhatsApp(req.body.whatsAppNumber);
+    if (!name || name.length > 80 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || !validPassword(req.body.password) || (whatsAppNumber && !/^\+?[1-9]\d{6,14}$/.test(whatsAppNumber))) {
+        return res.status(400).json({ error: 'Enter your name, a valid email, an optional WhatsApp number, and a password of 10–256 bytes.' });
     }
     const passwordHash = await hashPassword(req.body.password);
     let user;
     try {
         // Explicit allowlist: clients can never assign roles or password hashes.
-        user = await User.create({ name, email, passwordHash, role: 'student' });
+        user = await User.create({ name, email, whatsAppNumber, passwordHash, role: 'student' });
     } catch (err) {
         if (err.code === 11000) return res.status(409).json({ error: 'An account with this email already exists. Please sign in.' });
         throw err;

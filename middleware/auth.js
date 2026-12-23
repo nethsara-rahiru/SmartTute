@@ -50,5 +50,5 @@ function sameOrigin(req, res, next) {
     next();
 }
 
-const publicUser = user => ({ id: String(user._id), name: user.name, email: user.email, role: user.role, emailVerified: !!user.emailVerified, avatar: user.avatar });
+const publicUser = user => ({ id: String(user._id), name: user.name, email: user.email, whatsAppNumber: user.whatsAppNumber || '', role: user.role, emailVerified: !!user.emailVerified, avatar: user.avatar });
 module.exports = { COOKIE, cookieOptions, tokenHash, readToken, asyncRoute, issueSession, loadUser, requireUser, requireRole, sameOrigin, publicUser };
