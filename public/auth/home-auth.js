@@ -19,7 +19,7 @@
     function setMode(next, updateUrl) {
         mode = next === 'login' ? 'login' : 'register'; const login = mode === 'login';
         $('accountRegisterTab').setAttribute('aria-selected', String(!login)); $('accountLoginTab').setAttribute('aria-selected', String(login));
-        $('accountTitle').textContent = login ? 'Welcome back' : 'Create your account';
+        $('accountTitle').textContent = login ? 'Welcome back' : 'Register your account';
         $('accountDescription').textContent = login ? 'Sign in and pick up where you left off.' : 'Start your AGRAA journey as a student.';
         $('accountSteps').hidden = login; $('accountNameField').hidden = login; $('accountWhatsappField').hidden = login; fields.name.required = !login; fields.email.required = true; fields.password.required = true;
         fields.password.autocomplete = login ? 'current-password' : 'new-password'; if (login) fields.password.removeAttribute('minlength'); else fields.password.minLength = 10;

@@ -1020,9 +1020,14 @@
     .account-tabs { display:flex; gap:8px; padding:5px; margin:0 0 28px; border-radius:11px; background:var(--surface-card-hover); }
     .account-tabs button { flex:1; border:0; border-radius:8px; padding:10px 12px; background:transparent; color:var(--muted); font:600 14px var(--font-body,system-ui,sans-serif); }
     .account-tabs button[aria-selected=true] { background:var(--surface-card); color:var(--ink); box-shadow:0 2px 8px rgba(0,0,0,.08); }
+    .account-tabs #accountRegisterTab { border:1px solid rgba(176,141,69,.45); color:var(--text-accent); }
+    .account-tabs #accountRegisterTab[aria-selected=true] { background:var(--blue); border-color:var(--blue); color:var(--on-brand); }
+    .account-tabs #accountLoginTab { border:1px solid var(--line); }
+    .account-tabs #accountLoginTab[aria-selected=true] { background:var(--ink); border-color:var(--ink); color:#fff; }
     .account-panel h2 { font-size:clamp(30px,7vw,40px); letter-spacing:-1.8px; }
     .account-panel > p { margin-top:7px; color:var(--muted); font-size:14px; }
     .account-steps { display:flex; gap:6px; margin:18px 0 3px; }
+    .account-steps[hidden] { display:none; }
     .account-step-dot { width:100%; height:4px; border-radius:999px; background:var(--line); transition:background .25s ease, transform .25s ease; }
     .account-step-dot.active { background:var(--blue); transform:scaleY(1.2); }
     .account-form { margin-top:20px; }
@@ -1387,10 +1392,10 @@
     <div class="account-panel">
       <button class="account-close" type="button" aria-label="Close account panel">×</button>
       <div class="account-tabs" role="tablist" aria-label="Account options">
-        <button type="button" role="tab" id="accountRegisterTab" aria-controls="accountForm" aria-selected="true">Sign up</button>
+        <button type="button" role="tab" id="accountRegisterTab" aria-controls="accountForm" aria-selected="true">Register</button>
         <button type="button" role="tab" id="accountLoginTab" aria-controls="accountForm" aria-selected="false">Sign in</button>
       </div>
-      <h2 id="accountTitle">Create your account</h2>
+      <h2 id="accountTitle">Register your account</h2>
       <p id="accountDescription">Start your AGRAA journey as a student.</p>
       <div class="account-steps" id="accountSteps" aria-label="Registration progress" hidden><span class="account-step-dot active"></span><span class="account-step-dot"></span><span class="account-step-dot"></span></div>
       <form class="account-form" id="accountForm">
