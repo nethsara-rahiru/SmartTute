@@ -3,8 +3,9 @@
     const link = document.createElement('link');
     link.rel = 'stylesheet'; link.href = '/auth/auth.css'; document.head.append(link);
     const current = location.pathname + location.search;
-    const signup = '/auth/?mode=register&next=' + encodeURIComponent(current);
-    const login = '/auth/?mode=login&next=' + encodeURIComponent(current);
+    const isHome = location.pathname === '/' || location.pathname === '/index.html';
+    const signup = isHome ? '/?auth=register' : '/auth/?mode=register&next=' + encodeURIComponent(current);
+    const login = isHome ? '/?auth=login' : '/auth/?mode=login&next=' + encodeURIComponent(current);
     function avatar(user) {
         if (user.avatar) return user.avatar;
         const initials = user.name.trim().split(/\s+/).slice(0, 2).map(s => Array.from(s)[0]).join('').toUpperCase().replace(/[<>&"']/g, '');

@@ -1010,6 +1010,34 @@
         transform: none;
       }
     }
+
+    /* Landing-page account panel */
+    .account-dialog { width:min(100% - 32px, 510px); padding:0; border:0; border-radius:20px; background:var(--surface-card); color:var(--ink); box-shadow:0 28px 80px rgba(0,0,0,.32); }
+    .account-dialog::backdrop { background:rgba(20,18,13,.66); backdrop-filter:blur(5px); }
+    .account-dialog[open] { animation:account-panel-in .32s cubic-bezier(.2,.8,.2,1); }
+    .account-panel { padding:clamp(26px,5vw,42px); }
+    .account-close { position:absolute; top:14px; right:14px; display:grid; place-items:center; width:36px; height:36px; padding:0; border:0; border-radius:50%; background:var(--surface-card-hover); color:var(--ink); font-size:24px; line-height:1; }
+    .account-tabs { display:flex; gap:8px; padding:5px; margin:0 0 28px; border-radius:11px; background:var(--surface-card-hover); }
+    .account-tabs button { flex:1; border:0; border-radius:8px; padding:10px 12px; background:transparent; color:var(--muted); font:600 14px var(--font-body,system-ui,sans-serif); }
+    .account-tabs button[aria-selected=true] { background:var(--surface-card); color:var(--ink); box-shadow:0 2px 8px rgba(0,0,0,.08); }
+    .account-panel h2 { font-size:clamp(30px,7vw,40px); letter-spacing:-1.8px; }
+    .account-panel > p { margin-top:7px; color:var(--muted); font-size:14px; }
+    .account-form { margin-top:20px; }
+    .account-form label { display:block; margin:16px 0 6px; font-size:13px; font-weight:650; }
+    .account-form input { width:100%; padding:12px; border:1px solid var(--border-medium); border-radius:8px; background:var(--surface-input); color:var(--ink); font:inherit; }
+    .account-form input:focus { outline:2px solid var(--blue); outline-offset:2px; }
+    .account-password { position:relative; }
+    .account-password input { padding-right:64px; }
+    .account-password button { position:absolute; top:4px; right:4px; padding:8px; border:0; background:transparent; color:var(--text-accent); font:600 12px var(--font-body,system-ui,sans-serif); }
+    .account-hint { display:block; margin-top:5px; color:var(--muted); font-size:11px; }
+    .account-submit { width:100%; margin-top:22px; padding:14px; border:0; border-radius:8px; background:var(--blue); color:var(--on-brand); font:600 14px var(--font-body,system-ui,sans-serif); }
+    .account-submit:disabled { opacity:.55; cursor:wait; }
+    .account-message { min-height:20px; margin:13px 0 0!important; color:var(--accent-rose,#b42318)!important; font-size:13px!important; }
+    .account-message.success { color:var(--accent-emerald,#087443)!important; }
+    .account-help { display:block; margin-top:16px; text-align:center; color:var(--text-accent); font-size:13px; }
+    @keyframes account-panel-in { from { opacity:0; transform:translateY(18px) scale(.98); } to { opacity:1; transform:none; } }
+    .account-panel.is-switching > :not(.account-close) { animation:account-mode-switch .24s ease both; }
+    @keyframes account-mode-switch { from { opacity:.35; transform:translateX(10px); } to { opacity:1; transform:none; } }
   </style>
 
   <!-- Account & Theme Scripts -->
@@ -1343,6 +1371,26 @@
     </div>
   </dialog>
 
+  <dialog class="account-dialog" id="accountDialog" aria-labelledby="accountTitle">
+    <div class="account-panel">
+      <button class="account-close" type="button" aria-label="Close account panel">×</button>
+      <div class="account-tabs" role="tablist" aria-label="Account options">
+        <button type="button" role="tab" id="accountRegisterTab" aria-controls="accountForm" aria-selected="true">Sign up</button>
+        <button type="button" role="tab" id="accountLoginTab" aria-controls="accountForm" aria-selected="false">Sign in</button>
+      </div>
+      <h2 id="accountTitle">Create your account</h2>
+      <p id="accountDescription">Start your AGRAA journey as a student.</p>
+      <form class="account-form" id="accountForm">
+        <div id="accountNameField"><label for="accountName">Your name</label><input id="accountName" name="name" autocomplete="name" maxlength="80" required></div>
+        <div><label for="accountEmail">Email address</label><input id="accountEmail" name="email" type="email" autocomplete="email" maxlength="254" required></div>
+        <div><label for="accountPassword">Password</label><div class="account-password"><input id="accountPassword" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="256" required aria-describedby="accountPasswordHint"><button id="accountShowPassword" type="button" aria-label="Show password" aria-pressed="false">Show</button></div><small class="account-hint" id="accountPasswordHint">Use at least 10 characters.</small></div>
+        <p class="account-message" id="accountMessage" role="status" aria-live="polite"></p>
+        <button class="account-submit" id="accountSubmit" type="submit">Create student account ↗</button>
+      </form>
+      <a class="account-help" id="accountForgot" href="/auth/reset-password.html" hidden>Forgot your password?</a>
+    </div>
+  </dialog>
+
   <script>
     (function () {
       // 1. Set current copyright year
@@ -1437,5 +1485,6 @@
       });
     })();
   </script>
+  <script src="/auth/home-auth.js"></script>
 </body>
 </html>
