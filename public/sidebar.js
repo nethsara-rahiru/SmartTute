@@ -34,6 +34,7 @@
                 >
             </a>
 
+            <span class="st-sidebar-caption">Your learning space</span>
             <button
                 type="button"
                 class="st-sidebar-close"
@@ -139,8 +140,21 @@
             });
 
             links.replaceChildren();
+            const groups = [
+                { label: 'Getting started', items: navigation.filter(item => ['', 'dashboard', 'live_class'].includes(item.section)) },
+                { label: 'Workspace', items: navigation.filter(item => ['tute_library', 'tute_lab', 'class_library', 'class_organizer', 'session_scheduler', 'session_dashboard', 'schedules', 'live_chatbox'].includes(item.section)) },
+                { label: 'Account', items: navigation.filter(item => ['auth', 'admin'].includes(item.section) || (!item.section && item.href.startsWith('/auth/'))) }
+            ];
 
-            for (const item of navigation) {
+            for (const group of groups) {
+              if (!group.items.length) continue;
+              const section = document.createElement('section');
+              section.className = 'st-nav-group';
+              const heading = document.createElement('h2');
+              heading.className = 'st-nav-group-title';
+              heading.textContent = group.label;
+              section.append(heading);
+              for (const item of group.items) {
                 const a = document.createElement('a');
                 a.href = item.href;
 
@@ -174,7 +188,9 @@
                     a.setAttribute('aria-current', 'page');
                 }
 
-                links.append(a);
+                section.append(a);
+              }
+              links.append(section);
             }
 
             // Account footer.
@@ -194,7 +210,14 @@
                 ? user.role[0].toUpperCase() + user.role.slice(1)
                 : 'Sign in to see your workspace';
 
-            footer.append(name, role);
+            const avatar = document.createElement('span');
+            avatar.className = 'st-sidebar-avatar';
+            avatar.setAttribute('aria-hidden', 'true');
+            avatar.textContent = user ? (Array.from(user.name.trim())[0] || '•').toUpperCase() : '✦';
+            const identity = document.createElement('div');
+            identity.className = 'st-sidebar-identity';
+            identity.append(name, role);
+            footer.append(avatar, identity);
 
         } catch (_) {
             // Show error and retry option.
