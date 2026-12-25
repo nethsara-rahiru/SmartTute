@@ -1122,6 +1122,7 @@ Answer: $n(A \\cup B) =$ {{answer2}}.`,
     // Toggle Answer Key Section Collapse
     toggleAnswerKeyHeader.onclick = () => {
         answerKeySection.classList.toggle('collapsed');
+        toggleAnswerKeyHeader.setAttribute('aria-expanded', String(!answerKeySection.classList.contains('collapsed')));
     };
 
     // ----------------------------------------------------------------------

@@ -1,0 +1,65 @@
+/* Tute Studio workspace: scoped so the rest of Agraa keeps its own styling. */
+.tute-studio .app-container { height: 100dvh; }
+.tute-studio .app-header { min-height: 70px; height: auto; padding: 12px 20px; gap: 16px; }
+.tute-studio .brand-section { padding-right: 16px; border-right: 1px solid var(--line); }
+.tute-studio .tute-title-bar { min-width: 0; }
+.tute-studio .tute-header-title-btn { min-width: 0; }
+.tute-studio .header-actions, .tute-studio .action-dropdown { flex-wrap: wrap; }
+.tute-studio .workspace { min-height: 0; height: auto; }
+.tute-studio .pane { min-width: 0; min-height: 0; }
+.tute-studio .editor-pane { background: var(--surface-card); }
+.tute-studio .question-nav-bar { padding: 16px 20px 12px; gap: 12px; }
+.tute-studio .q-nav-title { color: var(--ink); font-size: .9rem; }
+.tute-studio .question-pills-container { gap: 6px; }
+.tute-studio .q-pill { padding: 8px 12px; border-radius: 8px; }
+.tute-studio .active-q-bar { padding: 14px 20px; flex-wrap: wrap; }
+.tute-studio .q-title-input-wrap { min-width: 180px; }
+.tute-studio .q-title-input-wrap input { min-width: 0; }
+.tute-studio .q-number-badge { padding: 6px 9px; border-radius: 7px; }
+.tute-studio .toolbar-tabs { padding: 4px 16px 0; background: transparent; }
+.tute-studio .tb-tab-btn { padding: 10px 12px; }
+.tute-studio .toolbar-tab-contents { padding: 10px 20px; min-height: 52px; }
+.tute-studio .tb-btn { font-family: inherit; padding: 7px 10px; border-radius: 7px; }
+.tute-studio .tab-tip-text { display: none; }
+.tute-studio .code-editor-container { min-height: 150px; }
+.tute-studio .studio-editor-heading { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px 0; font-size: .8rem; font-weight: 700; color: var(--ink); }
+.tute-studio .studio-editor-heading span + span { color: var(--muted); font-size: .7rem; font-weight: 500; }
+.tute-studio #latexEditor { min-height: 100px; padding: 14px 20px; line-height: 1.7; }
+.tute-studio .editor-footer-info { padding: 8px 20px; }
+.tute-studio .answer-key-section { max-height: min(42%, 390px); min-height: 48px; }
+.tute-studio .answer-key-section.collapsed { max-height: 48px; }
+.tute-studio .section-header { width: 100%; min-height: 48px; border: 0; color: var(--ink); font: inherit; text-align: left; padding: 12px 20px; }
+.tute-studio .answer-key-body { padding: 14px 20px; }
+.tute-studio .ans-config-card { padding: 14px; gap: 12px; }
+.tute-studio .ans-config-header { gap: 10px; flex-wrap: wrap; }
+.tute-studio .ans-inputs-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+.tute-studio .ans-field-group { min-width: 0; gap: 5px; }
+.tute-studio .ans-field-group input, .tute-studio .ans-field-group select { width: 100%; min-width: 0; box-sizing: border-box; }
+.tute-studio .preview-header-bar { min-height: 58px; height: auto; padding: 10px 20px; gap: 12px; flex-wrap: wrap; }
+.tute-studio .studio-preview-label { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: .85rem; font-weight: 700; }
+.tute-studio .studio-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; }
+.tute-studio .paper-wrapper { padding: 24px; }
+.tute-studio :is(button, select, input, textarea):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+@media (max-width: 1050px) {
+    .tute-studio .app-header { flex-wrap: wrap; }
+    .tute-studio .header-actions { margin-left: 0; }
+}
+@media (max-width: 700px) {
+    .tute-studio .app-header { gap: 8px 12px; padding: 10px 14px; }
+    .tute-studio .brand-section { border: 0; padding: 0; }
+    .tute-studio .tute-title-bar { flex: 1 1 45%; }
+    .tute-studio .header-actions { width: 100%; justify-content: space-between; }
+    .tute-studio .workspace { flex-direction: column; overflow-y: auto; }
+    .tute-studio .pane { width: 100% !important; flex: none; }
+    .tute-studio .editor-pane { height: 680px; border-right: 0; }
+    .tute-studio .preview-pane { height: 75vh; min-height: 460px; }
+    .tute-studio .pane-resizer { display: none !important; }
+    .tute-studio .question-nav-bar, .tute-studio .active-q-bar { padding-left: 14px; padding-right: 14px; }
+    .tute-studio .paper-wrapper { padding: 14px; }
+    .tute-studio .tute-paper { padding: 20px; min-height: 650px; }
+    .tute-studio .editor-footer-info span:first-child { display: none; }
+}
+@media print {
+    .tute-studio .workspace { overflow: visible; }
+    .tute-studio .preview-pane { height: auto; }
+}
