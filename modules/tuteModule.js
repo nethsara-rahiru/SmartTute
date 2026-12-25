@@ -23,6 +23,8 @@ const AnswerKeySchema = new mongoose.Schema({
     correctAnswer: { type: String, default: '' },
     solution: { type: String, default: '' },
     marks: { type: Number, default: 2 },
+    inputType: { type: String, default: 'text' },
+    options: { type: [String], default: [] },
     displayStyle: { 
         type: String, 
         enum: ['input', 'label', 'dot', 'checkbox'], 

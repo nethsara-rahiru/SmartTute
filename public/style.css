@@ -3442,7 +3442,7 @@ body.dark-mode .q-badge-num {
     transform: translateY(-1px);
 }
 
-.mcq-option-pill input[type="radio"].tute-answer-radio {
+.mcq-option-pill input.tute-answer-radio {
     position: absolute;
     opacity: 0;
     width: 0;

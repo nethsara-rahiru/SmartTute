@@ -306,7 +306,7 @@ Answer: $n(A \\cup B) =$ {{answer2}}.`,
                 ansObj.inputType = (ansObj.options && ansObj.options.length) ? 'select' : 'text';
             }
 
-            const showOptionsInput = ansObj.inputType === 'select';
+            const showOptionsInput = ansObj.inputType === 'select' || ansObj.inputType === 'multi';
             const optionsValue = Array.isArray(ansObj.options) ? ansObj.options.join(', ') : (ansObj.options || '');
 
             card.innerHTML = `
@@ -320,6 +320,7 @@ Answer: $n(A \\cup B) =$ {{answer2}}.`,
                         <select data-tag="${tagId}" class="select-ans-input-type drawer-select" style="padding: 4px 8px; font-size: 0.8rem; height: 32px;">
                             <option value="text" ${ansObj.inputType === 'text' ? 'selected' : ''}>Fill-in Text Box</option>
                             <option value="select" ${ansObj.inputType === 'select' ? 'selected' : ''}>Multiple Choice Options (MCQ Radio Cards)</option>
+                            <option value="multi" ${ansObj.inputType === 'multi' ? 'selected' : ''}>Select All Correct Cards</option>
                         </select>
                     </div>
                     ${showOptionsInput ? `
@@ -331,7 +332,7 @@ Answer: $n(A \\cup B) =$ {{answer2}}.`,
                     <div class="ans-field-group">
                         <label>Correct Choice / Answer(s)</label>
                         <input type="text" data-tag="${tagId}" class="input-correct-ans" placeholder="e.g. 5 / 0.6  OR  Yes / Y  OR  2, 3" value="${escapeHtml(ansObj.correctAnswer)}">
-                        <small style="font-size:0.7rem; color:var(--text-muted); display:block; margin-top:2px;">Separate multiple valid answers with <code>/</code>, <code>,</code>, or <code>or</code></small>
+                        <small style="font-size:0.7rem; color:var(--text-muted); display:block; margin-top:2px;">${ansObj.inputType === 'multi' ? 'Enter every correct option, separated by commas.' : 'Separate acceptable answers with /, comma, or or.'}</small>
                     </div>
                     <div class="ans-field-group">
                         <label>Worked Solution (LaTeX)</label>
@@ -345,7 +346,7 @@ Answer: $n(A \\cup B) =$ {{answer2}}.`,
             if (typeSelect) {
                 typeSelect.onchange = (e) => {
                     q.answers[tagId].inputType = e.target.value;
-                    if (e.target.value === 'select' && (!q.answers[tagId].options || !q.answers[tagId].options.length)) {
+                    if ((e.target.value === 'select' || e.target.value === 'multi') && (!q.answers[tagId].options || !q.answers[tagId].options.length)) {
                         q.answers[tagId].options = ['Yes', 'No'];
                     }
                     syncAnswersConfig();
@@ -601,14 +602,14 @@ Answer: $n(A \\cup B) =$ {{answer2}}.`,
         // 4. Replace {{answerX}} tags with clean interactive <input> or modern MCQ Radio options
         processed = processed.replace(/\{\{([a-zA-Z0-9_\-]+)\}\}/g, (fullMatch, tagId) => {
             const ansConfig = (answersMap && answersMap[tagId]) ? answersMap[tagId] : {};
-            const isSelect = ansConfig.inputType === 'select' || (Array.isArray(ansConfig.options) && ansConfig.options.length > 0);
+            const isSelect = ansConfig.inputType === 'select' || ansConfig.inputType === 'multi' || (Array.isArray(ansConfig.options) && ansConfig.options.length > 0);
             if (isSelect) {
                 const opts = (Array.isArray(ansConfig.options) && ansConfig.options.length) ? ansConfig.options : ['Yes', 'No'];
                 const optionsHtml = opts.map((o, oIdx) => {
                     const idAttr = `mcq_${qIndex}_${tagId}_${oIdx}`;
                     return `
                         <label class="mcq-option-pill" for="${idAttr}">
-                            <input type="radio" id="${idAttr}" name="mcq_${qIndex}_${tagId}" value="${escapeHtml(o)}" class="tute-answer-radio" data-q-idx="${qIndex}" data-ans-id="${tagId}">
+                            <input type="${ansConfig.inputType === 'multi' ? 'checkbox' : 'radio'}" id="${idAttr}" name="mcq_${qIndex}_${tagId}" value="${escapeHtml(o)}" class="tute-answer-radio" data-q-idx="${qIndex}" data-ans-id="${tagId}">
                             <span class="mcq-radio-custom"></span>
                             <span class="mcq-option-text">${escapeHtml(o)}</span>
                         </label>
@@ -1257,14 +1258,16 @@ Answer: $n(A \\cup B) =$ {{answer2}}.`,
                 
                 const userVal = checkedRadio ? checkedRadio.value.trim().toLowerCase() : (inputEl ? inputEl.value.trim().toLowerCase() : "");
 
-                const isCorrect = checkAnswerMatch(userVal, expected);
+                const selected = Array.from(allRadios).filter(r => r.checked).map(r => r.value.trim().toLowerCase());
+                const targets = expected.split(',').map(v => v.trim()).filter(Boolean);
+                const isCorrect = q.answers[tagId].inputType === 'multi' ? targets.length > 0 && selected.length === targets.length && targets.every(v => selected.includes(v)) : checkAnswerMatch(userVal, expected);
                 
                 if (allRadios && allRadios.length > 0) {
                     allRadios.forEach(r => {
                         const pill = r.closest('.mcq-option-pill');
                         if (pill) {
                             pill.classList.remove('status-correct', 'status-incorrect', 'correct-target');
-                            if (expected && r.value.trim().toLowerCase() === expected) pill.classList.add('correct-target');
+                            if (expected && (q.answers[tagId].inputType === 'multi' ? targets.includes(r.value.trim().toLowerCase()) : r.value.trim().toLowerCase() === expected)) pill.classList.add('correct-target');
                             if (r.checked) pill.classList.add(isCorrect ? 'status-correct' : 'status-incorrect');
                         }
                     });
@@ -1286,7 +1289,7 @@ Answer: $n(A \\cup B) =$ {{answer2}}.`,
 
                 breakdownItems.push({
                     qTitle: `Q${qIdx + 1} (${tagId})`,
-                    userVal: userVal || "(Empty)",
+                    userVal: (q.answers[tagId].inputType === 'multi' ? selected.join(', ') : userVal) || "(Empty)",
                     expected: expected,
                     isCorrect: isCorrect,
                     marks: allocated

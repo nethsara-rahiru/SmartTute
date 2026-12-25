@@ -584,13 +584,13 @@
 
     processed = processed.replace(/\{\{([a-zA-Z0-9_\-]+)\}\}/g, (fullMatch, tagId) => {
       const ansCfg = (answersMap && answersMap[tagId]) || {};
-      const isSel = ansCfg.inputType === 'select' || (Array.isArray(ansCfg.options) && ansCfg.options.length > 0);
+      const isSel = ansCfg.inputType === 'select' || ansCfg.inputType === 'multi' || (Array.isArray(ansCfg.options) && ansCfg.options.length > 0);
       if (isSel) {
         const opts = (Array.isArray(ansCfg.options) && ansCfg.options.length) ? ansCfg.options : ['Yes', 'No'];
         const optionsHtml = opts.map((o, oIdx) => {
           const idAttr = 'live_mcq_' + tagId + '_' + oIdx;
           return '<label class="mcq-option-pill" for="' + idAttr + '">' +
-            '<input type="radio" id="' + idAttr + '" name="live_mcq_' + tagId + '" value="' + escapeHtml(o) + '" class="tute-answer-radio" data-ans-id="' + escapeHtml(tagId) + '">' +
+            '<input type="' + (ansCfg.inputType === 'multi' ? 'checkbox' : 'radio') + '" id="' + idAttr + '" name="live_mcq_' + tagId + '" value="' + escapeHtml(o) + '" class="tute-answer-radio" data-ans-id="' + escapeHtml(tagId) + '">' +
             '<span class="mcq-radio-custom"></span>' +
             '<span class="mcq-option-text">' + escapeHtml(o) + '</span>' +
             '</label>';
@@ -800,12 +800,15 @@
 
       if (allRadios && allRadios.length > 0) {
         allRadios.forEach(r => r.disabled = true);
-        const val = checkedRadio ? checkedRadio.value : '';
-        const ok = expected ? checkAnswerMatchMulti(val, expected) : Boolean(val.trim());
+        const multi = answersMap[id] && answersMap[id].inputType === 'multi';
+        const selected = Array.from(allRadios).filter(r => r.checked).map(r => normalizeAnswer(r.value));
+        const targets = expected.split(',').map(normalizeAnswer).filter(Boolean);
+        const val = multi ? selected.join(', ') : (checkedRadio ? checkedRadio.value : '');
+        const ok = multi ? targets.length > 0 && selected.length === targets.length && targets.every(v => selected.includes(v)) : (expected ? checkAnswerMatchMulti(val, expected) : Boolean(val.trim()));
         allRadios.forEach(r => {
           const pill = r.closest('.mcq-option-pill');
           if (pill) {
-            if (expected && checkAnswerMatchMulti(r.value, expected)) pill.classList.add('correct-target');
+            if (expected && (multi ? targets.includes(normalizeAnswer(r.value)) : checkAnswerMatchMulti(r.value, expected))) pill.classList.add('correct-target');
             if (r.checked) pill.classList.add(ok ? 'status-correct' : 'status-incorrect');
           }
         });
