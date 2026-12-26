@@ -644,14 +644,14 @@ Answer: $n(A \\cup B) =$ {{answer2}}.`,
                     return `
                         <label class="mcq-option-pill" for="${idAttr}">
                             <input type="${ansConfig.inputType === 'multi' ? 'checkbox' : 'radio'}" id="${idAttr}" name="mcq_${qIndex}_${tagId}" value="${escapeHtml(o)}" class="tute-answer-radio" data-q-idx="${qIndex}" data-ans-id="${tagId}">
-                            <span class="mcq-radio-custom"></span>
+                            ${ansConfig.inputType === 'multi' ? '' : '<span class="mcq-radio-custom"></span>'}
                             <span class="mcq-option-text">${escapeHtml(o)}</span>
                         </label>
                     `;
                 }).join('');
-                return `<div class="mcq-options-container" data-ans-id="${tagId}"><span class="ans-tag-label inline-tag">{{${tagId}}}</span><div class="mcq-options-grid">${optionsHtml}</div></div>`;
+                return `<div class="mcq-options-container" data-ans-id="${tagId}"><div class="mcq-options-grid">${optionsHtml}</div></div>`;
             }
-            return `<span class="answer-box-container"><input type="text" class="tute-answer-input" data-q-idx="${qIndex}" data-ans-id="${tagId}" placeholder="${tagId}" autocomplete="off" spellcheck="false"><span class="ans-tag-label">${tagId}</span></span>`;
+            return `<span class="answer-box-container"><input type="text" class="tute-answer-input" data-q-idx="${qIndex}" data-ans-id="${tagId}" placeholder="Answer" aria-label="Answer" autocomplete="off" spellcheck="false"></span>`;
         });
 
         // 5. Protect remaining display math blocks \[ ... \] and $$ ... $$

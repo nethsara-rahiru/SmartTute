@@ -3475,11 +3475,16 @@ body.dark-mode .q-badge-num {
     background: #ffffff;
 }
 
-.mcq-option-pill:has(input[type="radio"]:checked) {
+.mcq-option-pill:has(input.tute-answer-radio:checked) {
     border-color: var(--blue, #3b82f6);
     background: rgba(59, 130, 246, 0.12);
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
     font-weight: 600;
+}
+
+.mcq-option-pill:has(input.tute-answer-radio:focus-visible) {
+    outline: 3px solid var(--blue, #3b82f6);
+    outline-offset: 3px;
 }
 
 .mcq-option-pill.status-correct {

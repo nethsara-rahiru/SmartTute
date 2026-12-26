@@ -591,13 +591,13 @@
           const idAttr = 'live_mcq_' + tagId + '_' + oIdx;
           return '<label class="mcq-option-pill" for="' + idAttr + '">' +
             '<input type="' + (ansCfg.inputType === 'multi' ? 'checkbox' : 'radio') + '" id="' + idAttr + '" name="live_mcq_' + tagId + '" value="' + escapeHtml(o) + '" class="tute-answer-radio" data-ans-id="' + escapeHtml(tagId) + '">' +
-            '<span class="mcq-radio-custom"></span>' +
+            (ansCfg.inputType === 'multi' ? '' : '<span class="mcq-radio-custom"></span>') +
             '<span class="mcq-option-text">' + escapeHtml(o) + '</span>' +
             '</label>';
         }).join('');
-        return '<div class="mcq-options-container" data-ans-id="' + escapeHtml(tagId) + '"><span class="ans-tag-label inline-tag">{{' + escapeHtml(tagId) + '}}</span><div class="mcq-options-grid">' + optionsHtml + '</div></div>';
+        return '<div class="mcq-options-container" data-ans-id="' + escapeHtml(tagId) + '"><div class="mcq-options-grid">' + optionsHtml + '</div></div>';
       }
-      return '<span class="answer-box-container"><input type="text" class="tute-answer-input" data-ans-id="' + escapeHtml(tagId) + '" placeholder="' + escapeHtml(tagId) + '" autocomplete="off" spellcheck="false"><span class="ans-tag-label">' + escapeHtml(tagId) + '</span></span>';
+      return '<span class="answer-box-container"><input type="text" class="tute-answer-input" data-ans-id="' + escapeHtml(tagId) + '" placeholder="Answer" aria-label="Answer" autocomplete="off" spellcheck="false"></span>';
     });
 
     processed = processed.replace(/(\\[[\\s\\S]*?\\]|\$\$[\\s\\S]*?\$\$)/g, (mathMatch) => createPlaceholder(mathMatch));
