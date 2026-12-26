@@ -1156,6 +1156,7 @@
           videoLoader.classList.add('hidden');
           videoLoader.classList.remove('fading');
         }
+        if (connectAudioButton && player && player.isMuted()) connectAudioButton.classList.remove('hidden');
         clearBuffering();
       }, OVERLAY_HOLD_MS);
     }
@@ -1206,7 +1207,6 @@
           onReady: (event) => {
             playerReady = true;
             event.target.mute();
-            if (connectAudioButton) connectAudioButton.classList.remove('hidden');
             if (sessionSeekSec > 0) event.target.seekTo(sessionSeekSec, true);
             event.target.playVideo();
             clearTimeout(startPromptTimer);
