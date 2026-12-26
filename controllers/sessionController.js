@@ -144,6 +144,7 @@ exports.joinSession = async (req, res) => {
         if (participant) {
             participant.name = String(name).trim();
             participant.lastSeen = new Date();
+            participant.currentQuestion = null;
         } else {
             session.participants.push({
                 studentId,
@@ -171,7 +172,7 @@ exports.joinSession = async (req, res) => {
 /* ─── POST /api/sessions/:sessionId/ping ─────────────── */
 exports.pingSession = async (req, res) => {
     try {
-        const { studentId } = req.body;
+        const { studentId, currentQuestion } = req.body;
         if (!studentId) return res.status(400).json({ error: 'studentId is required.' });
 
         const session = await Session.findOne({ sessionId: req.params.sessionId });
@@ -180,6 +181,9 @@ exports.pingSession = async (req, res) => {
         const participant = session.participants.find(p => p.studentId && p.studentId === studentId);
         if (participant) {
             participant.lastSeen = new Date();
+            if (currentQuestion === null || (typeof currentQuestion === 'string' && currentQuestion.length <= 200)) {
+                participant.currentQuestion = currentQuestion;
+            }
             await session.save();
         }
         res.json({ ok: true });

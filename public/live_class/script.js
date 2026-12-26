@@ -720,6 +720,7 @@
     const cp = checkpoints[index];
     const batchQuestions = getCheckpointQuestions(cp);
     const q = batchQuestions[activeQuestionIndex] || {};
+    sendHeartbeat();
 
     if (cp.pauseVideo !== false && player && player.pauseVideo) player.pauseVideo();
 
@@ -896,6 +897,7 @@
     if (answered || activeIndex < 0) return;
     answered = true;
     clearTimer();
+    sendHeartbeat();
 
     const cp = checkpoints[activeIndex];
     const q = getCheckpointQuestions(cp)[activeQuestionIndex] || {};
@@ -1259,12 +1261,16 @@
   function startHeartbeat(sessionId, studentId) {
     if (heartbeatInterval) clearInterval(heartbeatInterval);
     if (!sessionId || !studentId) return;
-    heartbeatInterval = setInterval(() => {
-      apiFetch('/api/sessions/' + sessionId + '/ping', {
-        method: 'POST',
-        body: { studentId }
-      }).catch(() => { });
-    }, 10000);
+    heartbeatInterval = setInterval(sendHeartbeat, 10000);
+  }
+
+  function sendHeartbeat() {
+    if (!activeSessionObj || !currentStudentId) return;
+    const cp = activeIndex >= 0 && !answered ? checkpoints[activeIndex] : null;
+    const currentQuestion = cp ? (cp.id || ('cp_' + activeIndex)) + ':' + activeQuestionIndex : null;
+    apiFetch('/api/sessions/' + encodeURIComponent(activeSessionObj.sessionId) + '/ping', {
+      method: 'POST', body: { studentId: currentStudentId, currentQuestion }
+    }).catch(() => {});
   }
 
   function reportResponse(cpId, status, isCorrect, timeTaken) {

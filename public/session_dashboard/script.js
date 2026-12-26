@@ -297,7 +297,7 @@
       btn.setAttribute('aria-selected', 'false');
       btn.dataset.cp = cp.id || ('cp_' + i);
       const qNum = (cp.questionIndex != null ? cp.questionIndex : i) + 1;
-      btn.innerHTML = `<i class="fa-solid fa-circle-dot"></i> CP${i + 1} · Q${qNum} <span class="cp-tab-pct" id="cpTabPct_${i}">0%</span>`;
+      btn.innerHTML = `<i class="fa-solid fa-circle-dot"></i> CP${cp.checkpointNumber || i + 1} · Q${qNum} <span class="cp-tab-pct" id="cpTabPct_${i}">0%</span>`;
       btn.addEventListener('click', () => setCpFilter(btn.dataset.cp));
       cpTabsBar.appendChild(btn);
     });
@@ -316,7 +316,16 @@
 
   function getCheckpoints() {
     if (isDemo && demoState) return demoState.checkpoints;
-    return (activeClass && activeClass.checkpoints) ? activeClass.checkpoints : [];
+    const checkpoints = ((activeClass && activeClass.checkpoints) || []).slice().sort((a, b) => (a.time || 0) - (b.time || 0));
+    return checkpoints.flatMap((cp, cpIndex) => {
+      const questions = Array.isArray(cp.questions) && cp.questions.length ? cp.questions : [cp.question || {}];
+      const baseId = cp.id || ('cp_' + cpIndex);
+      return questions.map((question, questionIndex) => ({
+        ...cp, id: baseId + ':' + questionIndex, checkpointNumber: cpIndex + 1,
+        questionIndex: Array.isArray(cp.questionIndices) && cp.questionIndices[questionIndex] != null ? cp.questionIndices[questionIndex] : (cp.questionIndex != null ? cp.questionIndex : cpIndex),
+        legacyId: questions.length === 1 ? baseId : null
+      }));
+    });
   }
 
   /* ── Response Data ───────────────────────────────────────────────── */
@@ -338,12 +347,16 @@
             Object.keys(p.checkpoints).forEach(key => { cps[key] = p.checkpoints[key]; });
           }
         }
+        getCheckpoints().forEach(cp => {
+          if (cp.legacyId && !cps[cp.id] && cps[cp.legacyId]) cps[cp.id] = cps[cp.legacyId];
+        });
 
         formattedResponses[sid] = {
           studentId: sid,
           name: p.name || 'Student ' + sid.slice(-4),
           joinedAt: p.joinedAt,
           lastSeen: p.lastSeen,
+          currentQuestion: p.currentQuestion,
           checkpoints: cps
         };
       });
@@ -357,13 +370,7 @@
         formattedResponses[sid] = sessionLocal[sid];
       } else {
         // Merge checkpoints
-        formattedResponses[sid].checkpoints = {
-          ...formattedResponses[sid].checkpoints,
-          ...(sessionLocal[sid].checkpoints || {})
-        };
-        if (sessionLocal[sid].lastSeen) {
-          formattedResponses[sid].lastSeen = sessionLocal[sid].lastSeen;
-        }
+        // Server responses and presence are authoritative for joined students.
       }
     });
 
@@ -462,8 +469,8 @@
       });
 
       const isActive = s.lastSeen && (now - new Date(s.lastSeen).getTime()) < 60000;
-      const isInQ    = s.lastSeen && (now - new Date(s.lastSeen).getTime()) < 8000;
-      let status = numCps > 0 && answeredCps === numCps ? 'done' :
+      const isInQ    = isActive && Boolean(s.currentQuestion);
+      let status = !isActive ? 'idle' : numCps > 0 && answeredCps === numCps ? 'done' :
                    isInQ    ? 'in_q' :
                    isActive ? 'active' : 'idle';
 
@@ -821,7 +828,7 @@
       }
       const timeText = (cpData && cpData.timeTaken != null) ? formatTimeSec(cpData.timeTaken) : '—';
       return `<div class="detail-cp-card">
-        <div class="detail-cp-card-title">CP${i+1} · Q${cp.questionIndex != null ? cp.questionIndex + 1 : i + 1}</div>
+        <div class="detail-cp-card-title">CP${cp.checkpointNumber || i + 1} · Q${cp.questionIndex != null ? cp.questionIndex + 1 : i + 1}</div>
         <div class="detail-cp-card-result ${resultClass}">${resultText}</div>
         <div class="detail-cp-card-time">Time: ${timeText}</div>
       </div>`;

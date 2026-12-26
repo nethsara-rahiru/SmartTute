@@ -11,6 +11,7 @@ const participantSchema = new mongoose.Schema({
     name: { type: String, required: true, trim: true },
     joinedAt: { type: Date, default: Date.now },
     lastSeen: { type: Date, default: Date.now },
+    currentQuestion: { type: String, default: null },
     checkpoints: { type: Map, of: checkpointResponseSchema, default: {} }
 }, { _id: false });
 
