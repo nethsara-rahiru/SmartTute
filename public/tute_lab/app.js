@@ -181,10 +181,9 @@ Answer: $n(A \\cup B) =$ {{answer2}}.`,
             pill.className = `q-pill ${idx === activeQuestionIndex ? 'active' : ''}`;
             const tagsCount = (q.latex.match(/\{\{([a-zA-Z0-9_\-]+)\}\}/g) || []).length;
             
-            pill.innerHTML = `
-                <span>Q${idx + 1}</span>
-                ${tagsCount > 0 ? `<span class="q-tag-count" title="${tagsCount} answer boxes">${tagsCount} ans</span>` : ''}
-            `;
+            const needsAnswer = Object.values(q.answers || {}).some(a => !String(a.correctAnswer || '').trim());
+            pill.innerHTML = `<span class="q-pill-number">${idx + 1}</span><span class="q-pill-title">${escapeHtml(q.title || 'Untitled question')}</span>${needsAnswer ? '<span class="q-pill-status">Needs answer</span>' : (tagsCount ? `<span class="q-tag-count">${tagsCount} answers</span>` : '')}`;
+            pill.setAttribute('aria-current', idx === activeQuestionIndex ? 'true' : 'false');
             pill.onclick = () => {
                 activeQuestionIndex = idx;
                 renderApp();
@@ -202,6 +201,7 @@ Answer: $n(A \\cup B) =$ {{answer2}}.`,
         activeQTitleInput.value = q.title || '';
         activeQMarksInput.value = q.marks || 10;
         latexEditor.value = q.latex || '';
+        document.getElementById('studioEmpty').hidden = Boolean(q.latex);
         charCountSpan.textContent = `${q.latex.length} chars`;
 
         syncAnswersConfig();
@@ -323,13 +323,8 @@ Answer: $n(A \\cup B) =$ {{answer2}}.`,
                             <option value="multi" ${ansObj.inputType === 'multi' ? 'selected' : ''}>Select All Correct Cards</option>
                         </select>
                     </div>
-                    ${showOptionsInput ? `
-                    <div class="ans-field-group">
-                        <label><i class="fa-solid fa-square-poll-vertical"></i> Answer Options (comma separated)</label>
-                        <input type="text" data-tag="${tagId}" class="input-ans-options" placeholder="e.g. Yes, No  OR  A, B, C, D  OR  True, False" value="${escapeHtml(optionsValue)}">
-                    </div>
-                    ` : ''}
-                    <div class="ans-field-group">
+                    ${showOptionsInput && !isHotspotTag ? `<div class="ans-field-group studio-choice-group"><label>Choices <small>Mark the correct ${ansObj.inputType === 'multi' ? 'answers' : 'answer'}</small></label><div class="studio-choices"></div><button type="button" class="studio-add-choice">+ Add choice</button></div>` : (showOptionsInput ? `<div class="ans-field-group"><label>Answer options (comma separated)</label><input type="text" class="input-ans-options" value="${escapeHtml(optionsValue)}"></div>` : '')}
+                    <div class="ans-field-group" ${showOptionsInput && !isHotspotTag ? 'hidden' : ''}>
                         <label>Correct Choice / Answer(s)</label>
                         <input type="text" data-tag="${tagId}" class="input-correct-ans" placeholder="e.g. 5 / 0.6  OR  Yes / Y  OR  2, 3" value="${escapeHtml(ansObj.correctAnswer)}">
                         <small style="font-size:0.7rem; color:var(--text-muted); display:block; margin-top:2px;">${ansObj.inputType === 'multi' ? 'Enter every correct option, separated by commas.' : 'Separate acceptable answers with /, comma, or or.'}</small>
@@ -346,6 +341,7 @@ Answer: $n(A \\cup B) =$ {{answer2}}.`,
             if (typeSelect) {
                 typeSelect.onchange = (e) => {
                     q.answers[tagId].inputType = e.target.value;
+                    if (e.target.value === 'text') q.answers[tagId].options = [];
                     if ((e.target.value === 'select' || e.target.value === 'multi') && (!q.answers[tagId].options || !q.answers[tagId].options.length)) {
                         q.answers[tagId].options = ['Yes', 'No'];
                     }
@@ -361,6 +357,44 @@ Answer: $n(A \\cup B) =$ {{answer2}}.`,
                     q.answers[tagId].options = rawStr.split(',').map(s => s.trim()).filter(Boolean);
                     renderPaperPreview();
                 };
+            }
+
+            const choices = card.querySelector('.studio-choices');
+            if (choices) {
+                const renderChoices = () => {
+                    choices.innerHTML = '';
+                    const options = q.answers[tagId].options || [];
+                    options.forEach((option, index) => {
+                        const targets = String(q.answers[tagId].correctAnswer || '').split(',').map(x => x.trim());
+                        const row = document.createElement('div');
+                        row.className = 'studio-choice';
+                        const mark = document.createElement('input');
+                        mark.type = ansObj.inputType === 'multi' ? 'checkbox' : 'radio';
+                        mark.name = `correct_${activeQuestionIndex}_${tagId}`;
+                        mark.checked = targets.includes(option) && option !== '';
+                        mark.setAttribute('aria-label', `Mark choice ${index + 1} correct`);
+                        const field = document.createElement('input');
+                        field.type = 'text'; field.value = option; field.placeholder = `Choice ${index + 1}`;
+                        field.setAttribute('aria-label', `Choice ${index + 1}`);
+                        const remove = document.createElement('button');
+                        remove.type = 'button'; remove.textContent = '×'; remove.setAttribute('aria-label', `Remove choice ${index + 1}`);
+                        mark.onchange = () => {
+                            const selected = ansObj.inputType === 'multi' ? Array.from(choices.querySelectorAll('.studio-choice')).filter(el => el.querySelector('input[type=checkbox]').checked).map(el => el.querySelector('input[type=text]').value.trim()).filter(Boolean) : [field.value.trim()].filter(Boolean);
+                            q.answers[tagId].correctAnswer = selected.join(', '); renderQuestionPills(); renderPaperPreview();
+                        };
+                        field.oninput = () => {
+                            const old = options[index]; const value = field.value.replace(/,/g, '');
+                            if (field.value !== value) field.value = value;
+                            options[index] = value;
+                            if (targets.includes(old) && old) q.answers[tagId].correctAnswer = targets.map(x => x === old ? value.trim() : x).filter(Boolean).join(', ');
+                            renderQuestionPills(); renderPaperPreview();
+                        };
+                        remove.onclick = () => { options.splice(index, 1); q.answers[tagId].correctAnswer = targets.filter(x => x !== option).join(', '); renderChoices(); renderQuestionPills(); renderPaperPreview(); };
+                        row.append(mark, field, remove); choices.appendChild(row);
+                    });
+                };
+                card.querySelector('.studio-add-choice').onclick = () => { q.answers[tagId].options.push(''); renderChoices(); choices.lastElementChild.querySelector('input[type=text]').focus(); };
+                renderChoices();
             }
 
             // Input handlers
@@ -1004,6 +1038,7 @@ Answer: $n(A \\cup B) =$ {{answer2}}.`,
         if (!q) return;
 
         q.latex = e.target.value;
+        document.getElementById('studioEmpty').hidden = Boolean(q.latex);
         charCountSpan.textContent = `${q.latex.length} chars`;
 
         syncAnswersConfig();
@@ -1085,15 +1120,16 @@ Answer: $n(A \\cup B) =$ {{answer2}}.`,
             id: `q${Date.now()}`,
             title: `New Question ${newNum}`,
             marks: 10,
-            latex: `Write question text here...\nFind the value of $x$: {{answer1}}`,
-            answers: {
-                "answer1": { correctAnswer: "", solution: "", marks: 5 }
-            }
+            latex: '',
+            answers: {}
         };
         tuteData.questions.push(newQ);
         activeQuestionIndex = tuteData.questions.length - 1;
         renderApp();
     };
+
+    document.getElementById('emptyWrite').onclick = () => latexEditor.focus();
+    document.getElementById('emptyAnswer').onclick = () => document.getElementById('tbInsertAnswer').click();
 
     // Delete Question
     btnDeleteQuestion.onclick = () => {
@@ -1381,9 +1417,28 @@ Answer: $n(A \\cup B) =$ {{answer2}}.`,
     // 7. Database & JSON Export/Import Engine
     // ----------------------------------------------------------------------
     const btnSaveDb = document.getElementById('btnSaveDb');
+    const studioSaveStatus = document.getElementById('studioSaveStatus');
+    let editVersion = 0;
+    document.addEventListener('input', event => {
+        if (event.target.closest('#editorPane, #metaDrawer')) {
+            editVersion++;
+            studioSaveStatus.textContent = 'Unsaved changes';
+        }
+    });
+    document.addEventListener('change', event => {
+        if (event.target.closest('#editorPane, #metaDrawer')) {
+            editVersion++;
+            studioSaveStatus.textContent = 'Unsaved changes';
+        }
+    });
+    [btnAddQuestion, btnDeleteQuestion, btnDuplicateQuestion].forEach(button => button.addEventListener('click', () => {
+        editVersion++;
+        studioSaveStatus.textContent = 'Unsaved changes';
+    }));
 
     if (btnSaveDb) {
         btnSaveDb.onclick = async () => {
+            const savedVersion = editVersion;
             const originalText = btnSaveDb.innerHTML;
             btnSaveDb.disabled = true;
             btnSaveDb.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Saving...`;
@@ -1404,6 +1459,7 @@ Answer: $n(A \\cup B) =$ {{answer2}}.`,
                 const result = await response.json();
 
                 if (response.ok && result.success) {
+                    studioSaveStatus.textContent = editVersion === savedVersion ? 'Saved' : 'Unsaved changes';
                     tuteData._id = result.data._id;
                     // Keep the editor URL tied to this worksheet so refresh/edit stays on it
                     const url = new URL(window.location.href);
@@ -2100,5 +2156,6 @@ Answer: $n(A \\cup B) =$ {{answer2}}.`,
     (async () => {
         await loadTuteFromUrl();
         renderApp();
+        setViewMode('editor');
     })();
 });

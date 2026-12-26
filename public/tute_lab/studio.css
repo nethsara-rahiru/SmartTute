@@ -3,6 +3,7 @@
 .tute-studio .app-header { min-height: 70px; height: auto; padding: 12px 20px; gap: 16px; }
 .tute-studio .brand-section { padding-right: 16px; border-right: 1px solid var(--line); }
 .tute-studio .tute-title-bar { min-width: 0; }
+.tute-studio .studio-save-status { color: var(--muted); font-size: .72rem; white-space: nowrap; }
 .tute-studio .tute-header-title-btn { min-width: 0; }
 .tute-studio .header-actions, .tute-studio .action-dropdown { flex-wrap: wrap; }
 .tute-studio .workspace { min-height: 0; height: auto; }
@@ -40,6 +41,36 @@
 .tute-studio .studio-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; }
 .tute-studio .paper-wrapper { padding: 24px; }
 .tute-studio :is(button, select, input, textarea):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.tute-studio .studio-step { display: inline-grid; place-items: center; width: 23px; height: 23px; margin-right: 7px; border-radius: 50%; background: var(--surface-input); color: var(--blue); font-size: .72rem; font-weight: 700; }
+.tute-studio .studio-more, .tute-studio .studio-question-menu { position: relative; }
+.tute-studio .studio-more summary, .tute-studio .studio-question-menu summary, .tute-studio .studio-tools summary { cursor: pointer; list-style: none; }
+.tute-studio .studio-more summary { padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: .8rem; font-weight: 600; }
+.tute-studio .studio-more-menu, .tute-studio .studio-question-actions { position: absolute; right: 0; top: calc(100% + 6px); z-index: 120; display: flex; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-card); box-shadow: var(--shadow-card); }
+.tute-studio .studio-more-menu { flex-direction: column; min-width: 125px; }
+.tute-studio .studio-more-menu button { justify-content: flex-start; width: 100%; }
+.tute-studio .studio-question-menu summary { padding: 6px 10px; border: 1px solid var(--line); border-radius: 7px; }
+.tute-studio .question-pills-container { align-items: stretch; }
+.tute-studio .q-pill { min-width: 160px; max-width: 260px; text-align: left; }
+.tute-studio .q-pill-number { flex: none; display: grid; place-items: center; width: 25px; height: 25px; border-radius: 6px; background: var(--surface-card); }
+.tute-studio .q-pill-title { overflow: hidden; text-overflow: ellipsis; }
+.tute-studio .q-pill-status { color: #b45309; font-size: .68rem; white-space: nowrap; }
+.tute-studio .studio-quick-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 12px 20px 4px; }
+.tute-studio .studio-quick-actions > span, .tute-studio .studio-tools summary span { color: var(--muted); font-size: .73rem; }
+.tute-studio .studio-tools summary { padding: 8px 20px; color: var(--blue); font-size: .78rem; font-weight: 600; }
+.tute-studio .studio-tools summary span { margin-left: 8px; font-weight: 400; }
+.tute-studio .studio-empty { padding: 12px 20px; color: var(--muted); font-size: .8rem; }
+.tute-studio .studio-empty:not([hidden]) { display: flex; flex-direction: column; gap: 7px; }
+.tute-studio .studio-empty strong { color: var(--ink); }
+.tute-studio .studio-empty button, .tute-studio .studio-add-choice { padding: 5px 9px; margin-right: 6px; border: 1px solid var(--line); border-radius: 6px; color: var(--blue); background: var(--surface-card); cursor: pointer; }
+.tute-studio .ans-inputs-row { display: flex; flex-direction: column; }
+.tute-studio .ans-field-group[hidden] { display: none; }
+.tute-studio .studio-choice-group label small { color: var(--muted); font-weight: 400; }
+.tute-studio .studio-choices { display: flex; flex-direction: column; gap: 6px; }
+.tute-studio .studio-choice { display: flex; align-items: center; gap: 8px; }
+.tute-studio .studio-choice input[type=checkbox], .tute-studio .studio-choice input[type=radio] { width: 16px; height: 16px; flex: none; accent-color: var(--blue); }
+.tute-studio .studio-choice input[type=text] { flex: 1; }
+.tute-studio .studio-choice button { border: 0; background: transparent; color: var(--muted); font-size: 1.3rem; cursor: pointer; }
+.tute-studio .studio-add-choice { align-self: flex-start; }
 @media (max-width: 1050px) {
     .tute-studio .app-header { flex-wrap: wrap; }
     .tute-studio .header-actions { margin-left: 0; }
