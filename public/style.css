@@ -461,6 +461,35 @@ body.dark-mode .brand-logo { filter: none; }
     cursor: default;
 }
 
+.connect-audio-button {
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    bottom: 15%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 12px 20px;
+    border: 1px solid rgba(255,255,255,.5);
+    border-radius: 999px;
+    background: #2563eb;
+    color: #fff;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    animation: connect-audio-pulse 1.8s ease-in-out infinite;
+}
+.connect-audio-button.hidden { display: none; }
+.connect-audio-button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+@keyframes connect-audio-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(37,99,235,.5); }
+    50% { box-shadow: 0 0 0 12px rgba(37,99,235,0); }
+}
+@media (prefers-reduced-motion: reduce) { .connect-audio-button { animation: none; } }
+
 
 /* ── Video loader overlay ── */
 .video-loader {

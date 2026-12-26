@@ -116,6 +116,7 @@
   const videoLoaderText = document.querySelector('#videoLoaderText');
   const videoLoaderSubstatus = document.querySelector('#videoLoaderSubstatus');
   const videoLoaderProgress = document.querySelector('#videoLoaderProgress');
+  const connectAudioButton = document.querySelector('#connectAudioButton');
   const questionBox = document.querySelector('#questionBox');
   const waiting = document.querySelector('#waitingQuestion');
   const waitingHeading = document.querySelector('#waitingHeading');
@@ -1100,6 +1101,7 @@
     if (videoLoaderText) videoLoaderText.textContent = 'Loading "' + lessonTitle + '"…';
     if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Connecting to video stream…';
     if (videoLoaderProgress) videoLoaderProgress.style.width = '0%';
+    if (connectAudioButton) connectAudioButton.classList.add('hidden');
 
     // Reveal the video only after five uninterrupted seconds of playback.
     const OVERLAY_HOLD_MS = 5000;
@@ -1163,8 +1165,15 @@
     function showAutoplayBlocked() {
       if (loaderDismissed) return;
       clearTimeout(startPromptTimer);
-      if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Your browser blocked autoplay with sound. Allow autoplay for this site and refresh the page.';
+      if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Tap Connect audio to start the lesson.';
+      if (connectAudioButton) connectAudioButton.classList.remove('hidden');
     }
+    if (connectAudioButton) connectAudioButton.onclick = () => {
+      if (!player || !playerReady) return;
+      player.unMute();
+      player.playVideo();
+      connectAudioButton.classList.add('hidden');
+    };
     startPromptTimer = setTimeout(() => {
       if (playerReady && videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Video is taking longer than expected to start. Please check your connection.';
       else if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Unable to load the video player. Check your connection and refresh the page.';
@@ -1196,8 +1205,8 @@
         events: {
           onReady: (event) => {
             playerReady = true;
-            // Unmuted by default per request
-            event.target.unMute();
+            event.target.mute();
+            if (connectAudioButton) connectAudioButton.classList.remove('hidden');
             if (sessionSeekSec > 0) event.target.seekTo(sessionSeekSec, true);
             event.target.playVideo();
             clearTimeout(startPromptTimer);
@@ -1218,6 +1227,7 @@
               cancelReveal();
             }
             if (event.data === YT.PlayerState.ENDED) {
+              if (connectAudioButton) connectAudioButton.classList.add('hidden');
               clearBuffering();
               loaderDismissed = true;
               if (pollInterval) {
@@ -1235,6 +1245,7 @@
             }
           },
           onError: () => {
+            if (connectAudioButton) connectAudioButton.classList.add('hidden');
             clearTimeout(startPromptTimer);
             clearBuffering();
             loaderDismissed = true;
