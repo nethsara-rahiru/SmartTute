@@ -195,7 +195,7 @@ exports.pingSession = async (req, res) => {
 /* ─── POST /api/sessions/:sessionId/response ─────────── */
 exports.recordResponse = async (req, res) => {
     try {
-        const { studentId, cpId, status, isCorrect, timeTaken } = req.body;
+        const { studentId, cpId, status, isCorrect, timeTaken, selectionDetails } = req.body;
         if (!studentId || !cpId) {
             return res.status(400).json({ error: 'studentId and cpId are required.' });
         }
@@ -211,10 +211,14 @@ exports.recordResponse = async (req, res) => {
         participant.lastSeen = new Date();
         if (!participant.checkpoints) participant.checkpoints = new Map();
 
+        if (selectionDetails !== undefined && (!Array.isArray(selectionDetails) || selectionDetails.length > 50 || selectionDetails.some(item => !item || typeof item.answerId !== 'string' || item.answerId.length > 100 || !Array.isArray(item.selected) || !Array.isArray(item.correct) || [item.selected, item.correct].some(values => values.length > 100 || values.some(value => typeof value !== 'string' || value.length > 500))))) {
+            return res.status(400).json({ error: 'Invalid selection details.' });
+        }
         participant.checkpoints.set(cpId, {
             status: status || 'answered',
             isCorrect: Boolean(isCorrect),
-            timeTaken: Number(timeTaken) || 0
+            timeTaken: Number(timeTaken) || 0,
+            ...(selectionDetails !== undefined ? { selectionDetails } : {})
         });
 
         await session.save();

@@ -7098,6 +7098,9 @@ body.dark-mode .status-badge.in-q {
     margin-top: 2px;
 }
 
+.detail-choice { display: inline-block; margin: 3px 4px 0 0; padding: 3px 7px; border: 1px solid var(--blue); border-radius: 6px; overflow-wrap: anywhere; }
+.detail-choice-correct { border-color: var(--accent-emerald); }
+
 /* Empty roster */
 .roster-empty {
     display: flex;

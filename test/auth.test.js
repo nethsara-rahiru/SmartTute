@@ -206,7 +206,7 @@ test('guests join by name with a cookie-bound ID and cannot forge attendance or 
     assert.equal((await request('/api/sessions/AUTH-TEST/ping', { method: 'POST', cookie, body: { studentId, currentQuestion: 'guest-check:0' } })).status, 200);
     const monitoring = await request('/api/sessions/AUTH-TEST', { cookie: adminCookie });
     assert.equal(monitoring.data.participants.find(p => p.studentId === joined.data.studentId).currentQuestion, 'guest-check:0');
-    const answer = await request('/api/sessions/AUTH-TEST/response', { method: 'POST', cookie, body: { studentId, cpId: 'guest-check:0', status: 'answered', isCorrect: true } });
+    const answer = await request('/api/sessions/AUTH-TEST/response', { method: 'POST', cookie, body: { studentId, cpId: 'guest-check:0', status: 'answered', isCorrect: true, selectionDetails: [{ answerId: 'answer1', selected: ['A', 'C'], correct: ['A', 'C'] }] } });
     assert.equal(answer.status, 200);
     const session = await LessonSession.findOne({ sessionId: 'AUTH-TEST' });
     assert.equal(session.participants.find(p => p.studentId === joined.data.studentId).checkpoints.get('guest-check:0').isCorrect, true);
@@ -215,6 +215,8 @@ test('guests join by name with a cookie-bound ID and cannot forge attendance or 
     const afterAnswer = await request('/api/sessions/AUTH-TEST', { cookie: adminCookie });
     assert.equal(afterAnswer.data.participants.find(p => p.studentId === joined.data.studentId).currentQuestion, null);
     assert.equal(afterAnswer.data.participants.find(p => p.studentId === joined.data.studentId).checkpoints['guest-check:0'].isCorrect, true);
+    assert.deepEqual(afterAnswer.data.participants.find(p => p.studentId === joined.data.studentId).checkpoints['guest-check:0'].selectionDetails[0].selected, ['A', 'C']);
+    assert.equal((await request('/api/sessions/AUTH-TEST/response', { method: 'POST', cookie, body: { cpId: 'guest-check:0', selectionDetails: [{ answerId: 'answer1', selected: 'invalid', correct: [] }] } })).status, 400);
     assert.equal((await request('/api/chat/AUTH-TEST', { method: 'POST', body: { studentId: joined.data.studentId, studentName: 'Guest Learner', text: 'forged' } })).status, 401);
     assert.equal((await request('/api/chat/AUTH-TEST/export', { cookie })).status, 401);
     assert.equal((await request('/api/chat/AUTH-TEST/' + chat.data.message._id, { method: 'DELETE', cookie })).status, 401);

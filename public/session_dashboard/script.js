@@ -827,10 +827,16 @@
         else { resultClass = 'skipped'; resultText = '📝 Answered'; }
       }
       const timeText = (cpData && cpData.timeTaken != null) ? formatTimeSec(cpData.timeTaken) : '—';
+      const selections = cpData && Array.isArray(cpData.selectionDetails) ? cpData.selectionDetails.map(detail => {
+        const selected = Array.isArray(detail.selected) && detail.selected.length ? detail.selected.map(value => `<span class="detail-choice">${escHtml(value)}</span>`).join('') : 'None';
+        const correct = Array.isArray(detail.correct) && detail.correct.length ? detail.correct.map(value => `<span class="detail-choice detail-choice-correct">${escHtml(value)}</span>`).join('') : 'Not configured';
+        return `<div class="detail-cp-card-time"><strong>${escHtml(detail.answerId)}</strong><br>Selected: ${selected}<br>Correct: ${correct}</div>`;
+      }).join('') : (cpData ? '<div class="detail-cp-card-time">Selection details unavailable for this response.</div>' : '');
       return `<div class="detail-cp-card">
         <div class="detail-cp-card-title">CP${cp.checkpointNumber || i + 1} · Q${cp.questionIndex != null ? cp.questionIndex + 1 : i + 1}</div>
         <div class="detail-cp-card-result ${resultClass}">${resultText}</div>
         <div class="detail-cp-card-time">Time: ${timeText}</div>
+        ${selections}
       </div>`;
     }).join('');
     return `<tr class="roster-detail-row" id="detail_${escHtml(student.studentId)}">

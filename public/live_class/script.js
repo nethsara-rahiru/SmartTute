@@ -224,6 +224,7 @@
           '</div>';
         wrongReviewContainer.appendChild(card);
       }
+      renderKatex(wrongReviewContainer);
     }
 
     if (wrongResultCard) {
@@ -783,7 +784,7 @@
 
   let lastGradeDetails = null;
 
-  function gradeTuteQuestion() {
+  function gradeTuteQuestion(timedOut) {
     const cp = checkpoints[activeIndex];
     const q = getCheckpointQuestions(cp)[activeQuestionIndex] || {};
     const answersMap = q.answers || {};
@@ -791,6 +792,9 @@
     let allCorrect = true;
     const missed = [];
     const reviewItems = [];
+    const selectionDetails = [];
+    let anyResponse = false;
+    let hasMulti = false;
 
     ids.forEach((id) => {
       const expected = answersMap[id] ? String(answersMap[id].correctAnswer || '').trim() : '';
@@ -804,6 +808,11 @@
         const multi = answersMap[id] && answersMap[id].inputType === 'multi';
         const selected = Array.from(allRadios).filter(r => r.checked).map(r => normalizeAnswer(r.value));
         const targets = expected.split(',').map(normalizeAnswer).filter(Boolean);
+        if (selected.length) anyResponse = true;
+        if (multi) {
+          hasMulti = true;
+          selectionDetails.push({ answerId: id, selected: Array.from(allRadios).filter(r => r.checked).map(r => r.value), correct: expected.split(',').map(v => v.trim()).filter(Boolean) });
+        }
         const val = multi ? selected.join(', ') : (checkedRadio ? checkedRadio.value : '');
         const ok = multi ? targets.length > 0 && selected.length === targets.length && targets.every(v => selected.includes(v)) : (expected ? checkAnswerMatchMulti(val, expected) : Boolean(val.trim()));
         allRadios.forEach(r => {
@@ -823,6 +832,7 @@
       }
 
       if (checkbox && !input) {
+        anyResponse = true; // An unchecked checkbox can itself be the intended answer.
         checkbox.disabled = true;
         const expectedBool = /^(true|yes|1|checked)$/i.test(expected);
         const ok = expected ? (checkbox.checked === expectedBool) : checkbox.checked;
@@ -838,6 +848,7 @@
       if (!input) return;
       input.disabled = true;
       const userVal = input.value || '';
+      if (userVal.trim()) anyResponse = true;
       const ok = expected ? checkAnswerMatchMulti(userVal, expected) : Boolean(userVal.trim());
       input.classList.add(ok ? 'correct' : 'wrong');
       reviewItems.push({
@@ -864,7 +875,8 @@
     }
 
     const timeTaken = (Date.now() - (cpStartTime || Date.now())) / 1000;
-    reportResponse((cp.id || ('cp_' + activeIndex)) + ':' + activeQuestionIndex, 'answered', isOk, timeTaken);
+    const status = timedOut && hasMulti && !anyResponse ? 'not_answered' : 'answered';
+    reportResponse((cp.id || ('cp_' + activeIndex)) + ':' + activeQuestionIndex, status, isOk, timeTaken, selectionDetails.length ? selectionDetails : undefined);
     return isOk;
   }
 
@@ -903,7 +915,7 @@
     const q = getCheckpointQuestions(cp)[activeQuestionIndex] || {};
 
     if (q.type === 'tute' || q.latex || q.images) {
-      lastGradeResult = gradeTuteQuestion();
+      lastGradeResult = gradeTuteQuestion(timedOut);
       if (timedOut) feedback.textContent = 'Time is up. ' + feedback.textContent;
     } else if (timedOut) {
       lastGradeResult = false;
@@ -1273,7 +1285,7 @@
     }).catch(() => {});
   }
 
-  function reportResponse(cpId, status, isCorrect, timeTaken) {
+  function reportResponse(cpId, status, isCorrect, timeTaken, selectionDetails) {
     if (!activeSessionObj || !currentStudentId || !cpId) return;
     apiFetch('/api/sessions/' + activeSessionObj.sessionId + '/response', {
       method: 'POST',
@@ -1282,7 +1294,8 @@
         cpId,
         status,
         isCorrect: Boolean(isCorrect),
-        timeTaken: Math.round(timeTaken || 0)
+        timeTaken: Math.round(timeTaken || 0),
+        selectionDetails
       }
     }).catch(() => { });
   }

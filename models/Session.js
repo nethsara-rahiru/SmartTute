@@ -3,7 +3,8 @@ const mongoose = require('mongoose');
 const checkpointResponseSchema = new mongoose.Schema({
     status: { type: String, enum: ['answered', 'not_answered'], default: 'answered' },
     isCorrect: { type: Boolean, default: false },
-    timeTaken: { type: Number, default: 0 }
+    timeTaken: { type: Number, default: 0 },
+    selectionDetails: { type: [{ answerId: String, selected: [String], correct: [String] }], default: undefined }
 }, { _id: false });
 
 const participantSchema = new mongoose.Schema({
