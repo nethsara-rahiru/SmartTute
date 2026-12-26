@@ -3406,8 +3406,8 @@ body.dark-mode .q-badge-num {
 }
 
 .mcq-options-grid {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
     gap: 0.6rem;
     margin-top: 0.2rem;
 }
@@ -3427,6 +3427,14 @@ body.dark-mode .q-badge-num {
     font-size: 0.95rem;
     font-weight: 500;
     color: var(--ink, #f8fafc);
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.mcq-option-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .paper-light .mcq-option-pill {

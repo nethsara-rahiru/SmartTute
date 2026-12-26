@@ -586,7 +586,7 @@
       const ansCfg = (answersMap && answersMap[tagId]) || {};
       const isSel = ansCfg.inputType === 'select' || ansCfg.inputType === 'multi' || (Array.isArray(ansCfg.options) && ansCfg.options.length > 0);
       if (isSel) {
-        const opts = (Array.isArray(ansCfg.options) && ansCfg.options.length) ? ansCfg.options : ['Yes', 'No'];
+        const opts = (Array.isArray(ansCfg.options) ? ansCfg.options : ['Yes', 'No']).filter(o => String(o).trim());
         const optionsHtml = opts.map((o, oIdx) => {
           const idAttr = 'live_mcq_' + tagId + '_' + oIdx;
           return '<label class="mcq-option-pill" for="' + idAttr + '">' +
@@ -595,7 +595,7 @@
             '<span class="mcq-option-text">' + escapeHtml(o) + '</span>' +
             '</label>';
         }).join('');
-        return '<div class="mcq-options-container" data-ans-id="' + escapeHtml(tagId) + '"><div class="mcq-options-grid">' + optionsHtml + '</div></div>';
+        return createPlaceholder('<div class="mcq-options-container" data-ans-id="' + escapeHtml(tagId) + '"><div class="mcq-options-grid">' + optionsHtml + '</div></div>');
       }
       return '<span class="answer-box-container"><input type="text" class="tute-answer-input" data-ans-id="' + escapeHtml(tagId) + '" placeholder="Answer" aria-label="Answer" autocomplete="off" spellcheck="false"></span>';
     });

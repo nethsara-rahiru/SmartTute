@@ -638,7 +638,7 @@ Answer: $n(A \\cup B) =$ {{answer2}}.`,
             const ansConfig = (answersMap && answersMap[tagId]) ? answersMap[tagId] : {};
             const isSelect = ansConfig.inputType === 'select' || ansConfig.inputType === 'multi' || (Array.isArray(ansConfig.options) && ansConfig.options.length > 0);
             if (isSelect) {
-                const opts = (Array.isArray(ansConfig.options) && ansConfig.options.length) ? ansConfig.options : ['Yes', 'No'];
+                const opts = (Array.isArray(ansConfig.options) ? ansConfig.options : ['Yes', 'No']).filter(o => String(o).trim());
                 const optionsHtml = opts.map((o, oIdx) => {
                     const idAttr = `mcq_${qIndex}_${tagId}_${oIdx}`;
                     return `
@@ -649,7 +649,7 @@ Answer: $n(A \\cup B) =$ {{answer2}}.`,
                         </label>
                     `;
                 }).join('');
-                return `<div class="mcq-options-container" data-ans-id="${tagId}"><div class="mcq-options-grid">${optionsHtml}</div></div>`;
+                return createPlaceholder(`<div class="mcq-options-container" data-ans-id="${escapeHtml(tagId)}"><div class="mcq-options-grid">${optionsHtml}</div></div>`, true);
             }
             return `<span class="answer-box-container"><input type="text" class="tute-answer-input" data-q-idx="${qIndex}" data-ans-id="${tagId}" placeholder="Answer" aria-label="Answer" autocomplete="off" spellcheck="false"></span>`;
         });
