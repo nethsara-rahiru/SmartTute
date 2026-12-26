@@ -634,6 +634,11 @@
     body.dark-mode .cbmsg-type-badge.voice { background: #2e1065; color: #c4b5fd; }
     body.dark-mode .cbmsg-voice-waveform span { background: #818cf8; }
     body.dark-mode .cb-live-pill { background: #166534; }
+    .cb-compose { display: flex; gap: 10px; align-items: flex-end; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--surface-card); }
+    .cb-compose textarea { flex: 1; min-width: 0; min-height: 42px; max-height: 140px; resize: vertical; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-input); color: var(--ink); font: inherit; }
+    .cb-compose-status { min-height: 1.2em; padding: 0 20px; color: var(--text-muted); font-size: .75rem; background: var(--surface-card); }
+    .cbmsg-type-badge.staff { background: #dbeafe; color: #1d4ed8; }
+    body.dark-mode .cbmsg-type-badge.staff { background: #1e3a8a; color: #bfdbfe; }
   </style>
 <script defer src="/auth/account.js"></script>
 </head>
@@ -669,7 +674,7 @@
     <div class="cb-gate-card">
       <div class="cb-gate-icon">💬</div>
       <h1>Live Chatbox</h1>
-      <p>Monitor real-time student messages, photos, and voice notes from any live session.</p>
+      <p>Monitor messages and send a message to everyone in a live session.</p>
 
       <div class="cb-gate-form">
         <div>
@@ -719,6 +724,12 @@
       </div>
     </div>
 
+    <form class="cb-compose" id="cbCompose">
+      <textarea id="cbComposeText" rows="1" maxlength="2000" aria-label="Message to everyone in this session" placeholder="Message everyone in this session…" required></textarea>
+      <button class="cb-btn primary" id="cbSend" type="submit"><i class="fa-solid fa-paper-plane"></i> Send</button>
+    </form>
+    <div class="cb-compose-status" id="cbComposeStatus" role="status" aria-live="polite">Messages are visible to everyone in this session.</div>
+
     <!-- Status bar -->
     <div class="cb-statusbar" aria-live="polite">
       <span id="cbLastUpdate">Connecting…</span>
@@ -760,6 +771,10 @@
     const cbPhotoFull    = document.getElementById('cbPhotoFull');
     const cbPhotoClose   = document.getElementById('cbPhotoClose');
     const themeToggle    = document.getElementById('themeToggle');
+    const cbCompose      = document.getElementById('cbCompose');
+    const cbComposeText  = document.getElementById('cbComposeText');
+    const cbSend         = document.getElementById('cbSend');
+    const cbComposeStatus = document.getElementById('cbComposeStatus');
 
     /* ── State ───────────────────────────────────────────────── */
     let activeSessionId = null;
@@ -871,6 +886,8 @@
       cbFeed.innerHTML = '';
       cbFeed.appendChild(cbEmpty);
       cbEmpty.style.display = '';
+      cbComposeText.value = '';
+      cbComposeStatus.textContent = 'Messages are visible to everyone in this session.';
     });
 
     /* ── Open chatbox ────────────────────────────────────────── */
@@ -911,7 +928,7 @@
       try {
         const data = await fetch(url).then(r => r.json());
         const msgs = data.messages || [];
-        if (data.serverTime) lastFetchTime = data.serverTime;
+        if (data.serverTime) lastFetchTime = new Date(new Date(data.serverTime).getTime() - 1000).toISOString();
 
         let added = false;
         msgs.forEach(msg => {
@@ -942,6 +959,38 @@
     function stopPolling() {
       if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
     }
+
+    cbCompose.addEventListener('submit', async event => {
+      event.preventDefault();
+      const sessionId = activeSessionId;
+      const text = cbComposeText.value.trim();
+      if (!sessionId || !text) return;
+      cbSend.disabled = true;
+      cbComposeStatus.textContent = 'Sending…';
+      try {
+        const response = await fetch(`/api/chat/${encodeURIComponent(sessionId)}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'text', text })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not send message.');
+        if (activeSessionId === sessionId) {
+          if (cbComposeText.value.trim() === text) cbComposeText.value = '';
+          cbComposeStatus.textContent = 'Sent to everyone in this session.';
+          if (data.message && !renderedIds.has(data.message._id)) {
+            renderedIds.add(data.message._id);
+            allMessages.push(data.message);
+            renderFeed();
+            cbFeed.scrollTop = cbFeed.scrollHeight;
+          }
+          pollMessages();
+        }
+      } catch (error) {
+        if (activeSessionId === sessionId) cbComposeStatus.textContent = error.message || 'Could not send message. Please try again.';
+      } finally {
+        cbSend.disabled = false;
+      }
+    });
 
     /* ── Filter / search ─────────────────────────────────────── */
     cbFilterTabs.forEach(tab => {
@@ -1018,12 +1067,14 @@
 
       // Meta line
       let typeBadge = '';
+      const staffBadge = msg.senderRole === 'teacher' || msg.senderRole === 'admin' ? `<span class="cbmsg-type-badge staff">${msg.senderRole === 'admin' ? 'Admin' : 'Teacher'}</span>` : '';
       if (msg.type === 'image') typeBadge = `<span class="cbmsg-type-badge image"><i class="fa-solid fa-image"></i> Photo</span>`;
       else if (msg.type === 'voice') typeBadge = `<span class="cbmsg-type-badge voice"><i class="fa-solid fa-microphone"></i> Voice</span>`;
 
       bodyDiv.innerHTML = `
         <div class="cbmsg-meta">
           <span class="cbmsg-name">${escHtml(msg.studentName)}</span>
+          ${staffBadge}
           <span class="cbmsg-time">${timeLabel(msg.createdAt)}</span>
           ${typeBadge}
         </div>`;

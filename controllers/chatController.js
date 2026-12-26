@@ -66,6 +66,7 @@ exports.sendMessage = async (req, res) => {
             sessionId,
             studentId: String(studentId).trim(),
             studentName: String(studentName).trim().slice(0, 80),
+            senderRole: req.user && ['teacher', 'admin'].includes(req.user.role) ? req.user.role : 'student',
             type,
             text: type === 'text' ? String(text).trim().slice(0, 2000) : '',
             imageData: type === 'image' ? imageData : '',

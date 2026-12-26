@@ -165,10 +165,19 @@ test('student attendance uses account identity and does not expose the participa
     const ping = await request('/api/sessions/AUTH-TEST/ping', { method: 'POST', cookie: studentCookie, body: { studentId: 'someone-else' } }); assert.equal(ping.status, 200);
 });
 test('chat identity cannot be forged and students cannot moderate or export chat', async () => {
-    const sent = await request('/api/chat/AUTH-TEST', { method: 'POST', cookie: studentCookie, body: { studentId: 'forged', studentName: 'Admin', type: 'text', text: 'Hello' } });
-    assert.equal(sent.status, 201); assert.equal(sent.data.message.studentId, studentId); assert.equal(sent.data.message.studentName, 'Ayesha');
+    const sent = await request('/api/chat/AUTH-TEST', { method: 'POST', cookie: studentCookie, body: { studentId: 'forged', studentName: 'Admin', senderRole: 'admin', type: 'text', text: 'Hello' } });
+    assert.equal(sent.status, 201); assert.equal(sent.data.message.studentId, studentId); assert.equal(sent.data.message.studentName, 'Ayesha'); assert.equal(sent.data.message.senderRole, 'student');
     assert.equal((await request('/api/chat/AUTH-TEST/export', { cookie: studentCookie })).status, 403);
     assert.equal((await request('/api/chat/AUTH-TEST/' + sent.data.message._id, { method: 'DELETE', cookie: studentCookie })).status, 403);
+});
+test('staff can broadcast authenticated messages to session participants', async () => {
+    const sent = await request('/api/chat/AUTH-TEST', { method: 'POST', cookie: adminCookie, body: { studentName: 'Forged', senderRole: 'student', text: 'Hello class' } });
+    assert.equal(sent.status, 201);
+    assert.equal(sent.data.message.senderRole, 'admin');
+    assert.notEqual(sent.data.message.studentName, 'Forged');
+    const feed = await request('/api/chat/AUTH-TEST', { cookie: studentCookie });
+    assert(feed.data.messages.some(message => message._id === sent.data.message._id && message.text === 'Hello class' && message.senderRole === 'admin'));
+    assert.equal((await request('/api/chat/AUTH-TEST', { method: 'POST', cookie: adminCookie, body: { text: ' ' } })).status, 400);
 });
 test('guests can load class pages and session metadata without exposing attendance', async () => {
     assert.equal((await request('/live_class/')).status, 200);

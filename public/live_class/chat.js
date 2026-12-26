@@ -334,7 +334,8 @@
     wrapper.className = 'chat-msg' + (isMine ? ' chat-msg-mine' : '');
     wrapper.dataset.msgId = msg._id;
 
-    const nameSpan = isMine ? '' : `<span class="chat-msg-name">${escHtml(msg.studentName)}</span>`;
+    const staffLabel = msg.senderRole === 'admin' ? 'Admin' : msg.senderRole === 'teacher' ? 'Teacher' : '';
+    const nameSpan = isMine ? '' : `<span class="chat-msg-name">${escHtml(msg.studentName)}${staffLabel ? ' · ' + staffLabel : ''}</span>`;
 
     let content = '';
     if (msg.type === 'text') {
@@ -419,7 +420,7 @@
     try {
       const data = await fetch(url).then(r => r.json());
       const msgs = data.messages || [];
-      if (data.serverTime) lastMessageTime = data.serverTime;
+      if (data.serverTime) lastMessageTime = new Date(new Date(data.serverTime).getTime() - 1000).toISOString();
 
       let added = false;
       msgs.forEach(msg => {

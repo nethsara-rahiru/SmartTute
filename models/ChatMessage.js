@@ -9,6 +9,7 @@ const chatMessageSchema = new mongoose.Schema({
     sessionId:  { type: String, required: true, index: true },
     studentId:  { type: String, required: true },
     studentName:{ type: String, required: true, trim: true },
+    senderRole: { type: String, enum: ['student', 'teacher', 'admin'], default: 'student' },
 
     // 'text' | 'image' | 'voice'
     type: { type: String, enum: ['text', 'image', 'voice'], default: 'text' },
