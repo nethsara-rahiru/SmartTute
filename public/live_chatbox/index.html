@@ -639,6 +639,12 @@
     .cb-compose-status { min-height: 1.2em; padding: 0 20px; color: var(--text-muted); font-size: .75rem; background: var(--surface-card); }
     .cbmsg-type-badge.staff { background: #dbeafe; color: #1d4ed8; }
     body.dark-mode .cbmsg-type-badge.staff { background: #1e3a8a; color: #bfdbfe; }
+    .cb-attachment { display: flex; gap: 10px; align-items: center; padding: 8px 20px; border-top: 1px solid var(--line); background: var(--surface-card); }
+    .cb-attachment[hidden] { display: none; }
+    .cb-attachment img { max-width: 100px; max-height: 70px; border-radius: 6px; object-fit: contain; }
+    .cb-attachment audio { max-width: min(250px, 55vw); }
+    .cb-compose .cb-media-btn { min-height: 42px; }
+    @media (max-width: 600px) { .cb-compose { padding: 10px; gap: 5px; } .cb-compose .cb-media-btn { padding: 8px; } .cb-attachment { padding: 8px 10px; } }
   </style>
 <script defer src="/auth/account.js"></script>
 </head>
@@ -724,8 +730,17 @@
       </div>
     </div>
 
+    <div class="cb-attachment" id="cbAttachment" hidden>
+      <img id="cbAttachmentImage" alt="Selected image preview" hidden>
+      <audio id="cbAttachmentAudio" controls aria-label="Recorded voice preview" hidden></audio>
+      <span id="cbAttachmentLabel"></span>
+      <button type="button" class="cb-btn" id="cbRemoveAttachment">Remove</button>
+    </div>
     <form class="cb-compose" id="cbCompose">
-      <textarea id="cbComposeText" rows="1" maxlength="2000" aria-label="Message to everyone in this session" placeholder="Message everyone in this session…" required></textarea>
+      <input id="cbImageInput" type="file" accept="image/*" hidden>
+      <button type="button" class="cb-btn cb-media-btn" id="cbImageButton" title="Attach image" aria-label="Attach image"><i class="fa-solid fa-image"></i></button>
+      <button type="button" class="cb-btn cb-media-btn" id="cbVoiceButton" title="Record voice message" aria-label="Record voice message"><i class="fa-solid fa-microphone"></i></button>
+      <textarea id="cbComposeText" rows="1" maxlength="2000" aria-label="Message to everyone in this session" placeholder="Message everyone in this session…"></textarea>
       <button class="cb-btn primary" id="cbSend" type="submit"><i class="fa-solid fa-paper-plane"></i> Send</button>
     </form>
     <div class="cb-compose-status" id="cbComposeStatus" role="status" aria-live="polite">Messages are visible to everyone in this session.</div>
@@ -775,6 +790,14 @@
     const cbComposeText  = document.getElementById('cbComposeText');
     const cbSend         = document.getElementById('cbSend');
     const cbComposeStatus = document.getElementById('cbComposeStatus');
+    const cbImageInput = document.getElementById('cbImageInput');
+    const cbImageButton = document.getElementById('cbImageButton');
+    const cbVoiceButton = document.getElementById('cbVoiceButton');
+    const cbAttachment = document.getElementById('cbAttachment');
+    const cbAttachmentImage = document.getElementById('cbAttachmentImage');
+    const cbAttachmentAudio = document.getElementById('cbAttachmentAudio');
+    const cbAttachmentLabel = document.getElementById('cbAttachmentLabel');
+    const cbRemoveAttachment = document.getElementById('cbRemoveAttachment');
 
     /* ── State ───────────────────────────────────────────────── */
     let activeSessionId = null;
@@ -784,6 +807,14 @@
     let activeFilter    = 'all';
     let searchQuery     = '';
     let activeAudio     = null;
+    let pendingAttachment = null;
+    let recorder = null;
+    let recordingStream = null;
+    let recordingTimer = null;
+    let recordingStarted = 0;
+    let recordingSession = null;
+    let recordingCancelled = false;
+    let mediaRequestId = 0;
 
     /* ── Theme ───────────────────────────────────────────────── */
     const savedTheme = localStorage.getItem('smarttute_theme');
@@ -886,6 +917,9 @@
       cbFeed.innerHTML = '';
       cbFeed.appendChild(cbEmpty);
       cbEmpty.style.display = '';
+      mediaRequestId++;
+      cancelRecording();
+      clearAttachment();
       cbComposeText.value = '';
       cbComposeStatus.textContent = 'Messages are visible to everyone in this session.';
     });
@@ -960,22 +994,138 @@
       if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
     }
 
+    function clearAttachment() {
+      pendingAttachment = null;
+      cbAttachment.hidden = true;
+      cbAttachmentImage.hidden = true;
+      cbAttachmentImage.removeAttribute('src');
+      cbAttachmentAudio.pause();
+      cbAttachmentAudio.hidden = true;
+      cbAttachmentAudio.removeAttribute('src');
+      cbComposeText.placeholder = 'Message everyone in this session…';
+    }
+
+    cbRemoveAttachment.addEventListener('click', clearAttachment);
+    cbImageButton.addEventListener('click', () => {
+      if (recorder && recorder.state === 'recording') { cbComposeStatus.textContent = 'Stop the recording before attaching an image.'; return; }
+      cbImageInput.click();
+    });
+    cbImageInput.addEventListener('change', () => {
+      const file = cbImageInput.files[0];
+      cbImageInput.value = '';
+      if (!file) return;
+      const sessionId = activeSessionId;
+      const requestId = ++mediaRequestId;
+      if (!file.type.startsWith('image/')) { cbComposeStatus.textContent = 'Please choose an image file.'; return; }
+      const reader = new FileReader();
+      reader.onerror = () => { cbComposeStatus.textContent = 'Could not read the image.'; };
+      reader.onload = () => {
+        const image = new Image();
+        image.onerror = () => { cbComposeStatus.textContent = 'Could not open the image.'; };
+        image.onload = () => {
+          if (activeSessionId !== sessionId || requestId !== mediaRequestId) return;
+          try {
+            const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(image.width * scale));
+            canvas.height = Math.max(1, Math.round(image.height * scale));
+            canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+            const data = canvas.toDataURL('image/jpeg', 0.82);
+            clearAttachment();
+            pendingAttachment = { type: 'image', data };
+            cbAttachmentImage.src = data; cbAttachmentImage.hidden = false;
+            cbAttachmentLabel.textContent = 'Image ready'; cbAttachment.hidden = false;
+            cbComposeText.placeholder = 'Add a caption (optional)…';
+            cbComposeStatus.textContent = 'Image ready to send to everyone in this session.';
+          } catch (_) { cbComposeStatus.textContent = 'Could not prepare the image.'; }
+        };
+        image.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function cancelRecording() {
+      recordingCancelled = true;
+      clearTimeout(recordingTimer);
+      if (recorder && recorder.state !== 'inactive') recorder.stop();
+      if (recordingStream) recordingStream.getTracks().forEach(track => track.stop());
+      recordingStream = null;
+      cbVoiceButton.disabled = false;
+      cbVoiceButton.innerHTML = '<i class="fa-solid fa-microphone"></i>';
+      cbVoiceButton.title = 'Record voice message';
+      cbVoiceButton.setAttribute('aria-label', 'Record voice message');
+    }
+
+    cbVoiceButton.addEventListener('click', async () => {
+      if (recorder && recorder.state === 'recording') { recorder.stop(); return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+        cbComposeStatus.textContent = 'Voice recording requires a supported browser and microphone access.'; return;
+      }
+      const sessionId = activeSessionId;
+      const requestId = ++mediaRequestId;
+      cbVoiceButton.disabled = true;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (sessionId !== activeSessionId || requestId !== mediaRequestId) { stream.getTracks().forEach(track => track.stop()); return; }
+        recordingStream = stream; recordingSession = sessionId; recordingCancelled = false;
+        clearAttachment();
+        const chunks = [];
+        recorder = new MediaRecorder(stream);
+        const currentRecorder = recorder;
+        recordingStarted = Date.now();
+        currentRecorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+        currentRecorder.onstop = () => {
+          clearTimeout(recordingTimer);
+          stream.getTracks().forEach(track => track.stop());
+          if (recordingStream === stream) recordingStream = null;
+          cbVoiceButton.disabled = false; cbVoiceButton.innerHTML = '<i class="fa-solid fa-microphone"></i>';
+          cbVoiceButton.title = 'Record voice message'; cbVoiceButton.setAttribute('aria-label', 'Record voice message');
+          if (recordingCancelled || recordingSession !== activeSessionId || requestId !== mediaRequestId || !chunks.length) return;
+          const duration = Math.min(120, Math.max(1, Math.round((Date.now() - recordingStarted) / 1000)));
+          const blob = new Blob(chunks, { type: currentRecorder.mimeType || 'audio/webm' });
+          if (blob.size > 5 * 1024 * 1024) { cbComposeStatus.textContent = 'Recording is too large. Please record a shorter message.'; return; }
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (sessionId !== activeSessionId || requestId !== mediaRequestId) return;
+            pendingAttachment = { type: 'voice', data: reader.result, duration };
+            cbAttachmentAudio.src = reader.result; cbAttachmentAudio.hidden = false;
+            cbAttachmentLabel.textContent = 'Voice message ready'; cbAttachment.hidden = false;
+            cbComposeStatus.textContent = 'Listen to your recording, then send it to everyone.';
+          };
+          reader.onerror = () => { cbComposeStatus.textContent = 'Could not prepare the recording.'; };
+          reader.readAsDataURL(blob);
+        };
+        currentRecorder.start();
+        cbVoiceButton.disabled = false; cbVoiceButton.innerHTML = '<i class="fa-solid fa-stop"></i>';
+        cbVoiceButton.title = 'Stop recording'; cbVoiceButton.setAttribute('aria-label', 'Stop recording');
+        cbComposeStatus.textContent = 'Recording… press stop when finished (maximum 2 minutes).';
+        recordingTimer = setTimeout(() => { if (currentRecorder.state === 'recording') currentRecorder.stop(); }, 120000);
+      } catch (_) {
+        if (recordingStream) recordingStream.getTracks().forEach(track => track.stop());
+        recordingStream = null; cbVoiceButton.disabled = false;
+        cbComposeStatus.textContent = 'Could not access the microphone. Check your browser permissions.';
+      }
+    });
+
     cbCompose.addEventListener('submit', async event => {
       event.preventDefault();
       const sessionId = activeSessionId;
       const text = cbComposeText.value.trim();
-      if (!sessionId || !text) return;
+      const attachment = pendingAttachment;
+      if (!sessionId || (!text && !attachment)) return;
+      if (recorder && recorder.state === 'recording') { cbComposeStatus.textContent = 'Stop the recording before sending.'; return; }
       cbSend.disabled = true;
       cbComposeStatus.textContent = 'Sending…';
       try {
         const response = await fetch(`/api/chat/${encodeURIComponent(sessionId)}`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ type: 'text', text })
+          body: JSON.stringify(attachment ? (attachment.type === 'image' ? { type: 'image', imageData: attachment.data, imageCaption: text } : { type: 'voice', audioData: attachment.data, audioDuration: attachment.duration }) : { type: 'text', text })
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Could not send message.');
         if (activeSessionId === sessionId) {
-          if (cbComposeText.value.trim() === text) cbComposeText.value = '';
+          if ((!attachment || attachment.type === 'image') && cbComposeText.value.trim() === text) cbComposeText.value = '';
+          if (pendingAttachment === attachment && attachment) clearAttachment();
           cbComposeStatus.textContent = 'Sent to everyone in this session.';
           if (data.message && !renderedIds.has(data.message._id)) {
             renderedIds.add(data.message._id);

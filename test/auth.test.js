@@ -177,6 +177,13 @@ test('staff can broadcast authenticated messages to session participants', async
     assert.notEqual(sent.data.message.studentName, 'Forged');
     const feed = await request('/api/chat/AUTH-TEST', { cookie: studentCookie });
     assert(feed.data.messages.some(message => message._id === sent.data.message._id && message.text === 'Hello class' && message.senderRole === 'admin'));
+    const image = await request('/api/chat/AUTH-TEST', { method: 'POST', cookie: adminCookie, body: { type: 'image', imageData: 'data:image/jpeg;base64,YWJj', imageCaption: 'Diagram' } });
+    const voice = await request('/api/chat/AUTH-TEST', { method: 'POST', cookie: adminCookie, body: { type: 'voice', audioData: 'data:audio/webm;base64,YWJj', audioDuration: 3 } });
+    assert.equal(image.status, 201); assert.equal(image.data.message.senderRole, 'admin');
+    assert.equal(voice.status, 201); assert.equal(voice.data.message.senderRole, 'admin');
+    const updatedFeed = await request('/api/chat/AUTH-TEST', { cookie: studentCookie });
+    assert(updatedFeed.data.messages.some(message => message._id === image.data.message._id && message.imageCaption === 'Diagram'));
+    assert(updatedFeed.data.messages.some(message => message._id === voice.data.message._id && message.audioDuration === 3));
     assert.equal((await request('/api/chat/AUTH-TEST', { method: 'POST', cookie: adminCookie, body: { text: ' ' } })).status, 400);
 });
 test('guests can load class pages and session metadata without exposing attendance', async () => {
