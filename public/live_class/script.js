@@ -116,7 +116,7 @@
   const videoLoaderText = document.querySelector('#videoLoaderText');
   const videoLoaderSubstatus = document.querySelector('#videoLoaderSubstatus');
   const videoLoaderProgress = document.querySelector('#videoLoaderProgress');
-  const videoSoundButton = document.querySelector('#videoSoundButton');
+  const videoPlayButton = document.querySelector('#videoPlayButton');
   const questionBox = document.querySelector('#questionBox');
   const waiting = document.querySelector('#waitingQuestion');
   const waitingHeading = document.querySelector('#waitingHeading');
@@ -1101,7 +1101,7 @@
     if (videoLoaderText) videoLoaderText.textContent = 'Loading "' + lessonTitle + '"…';
     if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Connecting to video stream…';
     if (videoLoaderProgress) videoLoaderProgress.style.width = '0%';
-    if (videoSoundButton) videoSoundButton.classList.add('hidden');
+    if (videoPlayButton) videoPlayButton.classList.add('hidden');
 
     // Reveal the video only after five uninterrupted seconds of playback.
     const OVERLAY_HOLD_MS = 5000;
@@ -1109,7 +1109,6 @@
     let revealTimer = null;
     let startPromptTimer = null;
     let playerReady = false;
-    let triedMutedAutoplay = false;
     const bufferingOverlay = document.querySelector('#videoBuffering');
     const bufferingHint = document.querySelector('#videoBufferingHint');
     let bufferingWarning = null;
@@ -1137,6 +1136,7 @@
     }
 
     function revealAfterPlayback() {
+      if (videoPlayButton) videoPlayButton.classList.add('hidden');
       // Duplicate PLAYING events must not restart an existing countdown.
       if (revealTimer !== null) return;
       clearTimeout(startPromptTimer);
@@ -1163,23 +1163,20 @@
 
     clearBuffering();
 
-    function retryMutedAutoplay() {
+    function requestPlayback() {
       if (loaderDismissed) return;
-      if (!playerReady || triedMutedAutoplay) {
-        if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'The browser blocked video playback. Check your browser settings and refresh the page.';
+      if (!playerReady) {
+        if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Unable to load the video player. Check your connection and refresh the page.';
         return;
       }
-      triedMutedAutoplay = true;
-      if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Starting video…';
-      player.mute();
-      player.playVideo();
-      if (videoSoundButton) videoSoundButton.classList.remove('hidden');
+      if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Your browser needs a tap to start playback with sound.';
+      if (videoPlayButton) videoPlayButton.classList.remove('hidden');
     }
-    if (videoSoundButton) videoSoundButton.onclick = () => {
-      if (player && typeof player.unMute === 'function') { player.unMute(); videoSoundButton.classList.add('hidden'); }
+    if (videoPlayButton) videoPlayButton.onclick = () => {
+      if (player && typeof player.unMute === 'function') { player.unMute(); player.playVideo(); videoPlayButton.classList.add('hidden'); }
     };
     startPromptTimer = setTimeout(() => {
-      if (playerReady) retryMutedAutoplay();
+      if (playerReady) requestPlayback();
       else if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Unable to load the video player. Check your connection and refresh the page.';
     }, 10000);
 
@@ -1210,15 +1207,16 @@
           onReady: (event) => {
             playerReady = true;
             // Unmuted by default per request
+            event.target.unMute();
             if (sessionSeekSec > 0) event.target.seekTo(sessionSeekSec, true);
             event.target.playVideo();
             clearTimeout(startPromptTimer);
-            startPromptTimer = setTimeout(retryMutedAutoplay, 3000);
+            startPromptTimer = setTimeout(requestPlayback, 3000);
             pollInterval = setInterval(checkVideoTime, 250);
 
 
           },
-          onAutoplayBlocked: retryMutedAutoplay,
+          onAutoplayBlocked: requestPlayback,
           onStateChange: (event) => {
             if (event.data === YT.PlayerState.BUFFERING) {
               showBuffering();
@@ -1246,7 +1244,7 @@
           },
           onError: () => {
             clearTimeout(startPromptTimer);
-            if (videoSoundButton) videoSoundButton.classList.add('hidden');
+            if (videoPlayButton) videoPlayButton.classList.add('hidden');
             clearBuffering();
             loaderDismissed = true;
             cancelReveal();
