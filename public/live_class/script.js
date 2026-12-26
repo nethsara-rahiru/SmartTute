@@ -1195,6 +1195,7 @@
         videoId,
         playerVars: {
           autoplay: 1,
+          cc_lang_pref: 'en',
           controls: 0,
           disablekb: 1,
           fs: 0,
