@@ -133,6 +133,7 @@
   const answers = document.querySelector('#answers');
   const feedback = document.querySelector('#feedback');
   const continueButton = document.querySelector('#continueButton');
+  const answerWaiting = document.querySelector('#answerWaiting');
   const correctResultCard = document.querySelector('#correctResultCard');
   const wrongResultCard = document.querySelector('#wrongResultCard');
   const wrongReviewContainer = document.querySelector('#wrongReviewContainer');
@@ -658,6 +659,8 @@
   let activeIndex = -1;
   let activeQuestionIndex = 0;
   let answered = false;
+  let savedAnswer = false;
+  let selectedChoice = null;
   let lastGradeResult = null;
   let timerInterval = null;
   let timeLeft = 0;
@@ -677,10 +680,11 @@
   function startTimer(seconds) {
     clearTimer();
     timeLeft = Math.max(5, Number(seconds) || 60);
+    const deadline = Date.now() + timeLeft * 1000;
     if (questionTimerAnnouncement) questionTimerAnnouncement.textContent = '';
     updateTimerDisplay();
     timerInterval = setInterval(() => {
-      timeLeft -= 1;
+      timeLeft = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       updateTimerDisplay();
       if (questionTimerAnnouncement && (timeLeft === 30 || timeLeft === 10 || timeLeft === 0)) {
         questionTimerAnnouncement.textContent = timeLeft === 0 ? 'Time is up.' : timeLeft + ' seconds remaining.';
@@ -715,6 +719,9 @@
     activeIndex = index;
     activeQuestionIndex = Number.isInteger(questionIndex) ? questionIndex : 0;
     answered = false;
+    savedAnswer = false;
+    selectedChoice = null;
+    if (answerWaiting) answerWaiting.classList.add('hidden');
     lastGradeResult = null;
     resetCelebrationUI();
     cpStartTime = Date.now();
@@ -774,7 +781,8 @@
       if (questionMarks) questionMarks.textContent = '';
       if (questionBody) questionBody.innerHTML = q.text && q.title !== q.text ? '<p>' + escapeHtml(q.text) + '</p>' : '';
       if (continueButton) {
-        continueButton.classList.add('hidden');
+        continueButton.classList.remove('hidden');
+        continueButton.textContent = 'Submit Answer';
       }
     }
 
@@ -794,7 +802,6 @@
     const reviewItems = [];
     const selectionDetails = [];
     let anyResponse = false;
-    let hasMulti = false;
 
     ids.forEach((id) => {
       const expected = answersMap[id] ? String(answersMap[id].correctAnswer || '').trim() : '';
@@ -810,7 +817,6 @@
         const targets = expected.split(',').map(normalizeAnswer).filter(Boolean);
         if (selected.length) anyResponse = true;
         if (multi) {
-          hasMulti = true;
           selectionDetails.push({ answerId: id, selected: Array.from(allRadios).filter(r => r.checked).map(r => r.value), correct: expected.split(',').map(v => v.trim()).filter(Boolean) });
         }
         const val = multi ? selected.join(', ') : (checkedRadio ? checkedRadio.value : '');
@@ -875,7 +881,7 @@
     }
 
     const timeTaken = (Date.now() - (cpStartTime || Date.now())) / 1000;
-    const status = timedOut && hasMulti && !anyResponse ? 'not_answered' : 'answered';
+    const status = timedOut && !anyResponse && ids.length ? 'not_answered' : 'answered';
     reportResponse((cp.id || ('cp_' + activeIndex)) + ':' + activeQuestionIndex, status, isOk, timeTaken, selectionDetails.length ? selectionDetails : undefined);
     return isOk;
   }
@@ -917,6 +923,8 @@
     if (q.type === 'tute' || q.latex || q.images) {
       lastGradeResult = gradeTuteQuestion(timedOut);
       if (timedOut) feedback.textContent = 'Time is up. ' + feedback.textContent;
+    } else if (timedOut && selectedChoice !== null) {
+      lastGradeResult = gradeMcq(selectedChoice);
     } else if (timedOut) {
       lastGradeResult = false;
       const buttons = answers.querySelectorAll('button.answer');
@@ -935,10 +943,9 @@
 
     // Hide the continue button during results/auto-continue flow
     if (continueButton) {
-      if (!answered || (q.type === 'tute' || q.latex || q.images)) {
-        continueButton.classList.add('hidden');
-      }
+      continueButton.classList.add('hidden');
     }
+    if (answerWaiting) answerWaiting.classList.add('hidden');
 
     if (questionTimerEl) {
       questionTimerEl.textContent = timedOut ? 'Time up' : 'Done';
@@ -1010,8 +1017,8 @@
     answers.onclick = (event) => {
       const button = event.target.closest('.answer');
       if (!button || activeIndex < 0 || answered) return;
-      gradeMcq(Number(button.dataset.answer));
-      finishCheckpoint(false);
+      selectedChoice = Number(button.dataset.answer);
+      answers.querySelectorAll('.answer').forEach(item => item.classList.toggle('selected', item === button));
     };
   }
 
@@ -1020,12 +1027,18 @@
       if (activeIndex < 0) return;
       const cp = checkpoints[activeIndex];
       const q = getCheckpointQuestions(cp)[activeQuestionIndex] || {};
-      if (!answered) {
-        if (q.type === 'mcq' && !(q.latex || q.images)) return;
-        finishCheckpoint(false);
+      if (answered) return;
+      const isTute = q.type === 'tute' || q.latex || q.images;
+      if (!savedAnswer && !isTute && selectedChoice === null) {
+        feedback.textContent = 'Choose an answer first.';
         return;
       }
-      dismissQuestionBoxAnimated();
+      savedAnswer = !savedAnswer;
+      if (answerWaiting) answerWaiting.classList.toggle('hidden', !savedAnswer);
+      if (liveTuteQuestion) liveTuteQuestion.classList.toggle('hidden', savedAnswer || !isTute);
+      if (answers) answers.classList.toggle('hidden', savedAnswer || Boolean(isTute));
+      continueButton.textContent = savedAnswer ? 'Edit answer' : 'Save answer';
+      feedback.textContent = '';
     };
   }
 
