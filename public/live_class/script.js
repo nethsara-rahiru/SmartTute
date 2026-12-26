@@ -1160,16 +1160,13 @@
 
     clearBuffering();
 
-    function requestPlayback() {
+    function showAutoplayBlocked() {
       if (loaderDismissed) return;
-      if (!playerReady) {
-        if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Unable to load the video player. Check your connection and refresh the page.';
-        return;
-      }
+      clearTimeout(startPromptTimer);
       if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Your browser blocked autoplay with sound. Allow autoplay for this site and refresh the page.';
     }
     startPromptTimer = setTimeout(() => {
-      if (playerReady) requestPlayback();
+      if (playerReady && videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Video is taking longer than expected to start. Please check your connection.';
       else if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Unable to load the video player. Check your connection and refresh the page.';
     }, 10000);
 
@@ -1204,12 +1201,14 @@
             if (sessionSeekSec > 0) event.target.seekTo(sessionSeekSec, true);
             event.target.playVideo();
             clearTimeout(startPromptTimer);
-            startPromptTimer = setTimeout(requestPlayback, 3000);
+            startPromptTimer = setTimeout(() => {
+              if (!loaderDismissed && videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Video is taking longer than expected to start. Please check your connection.';
+            }, 10000);
             pollInterval = setInterval(checkVideoTime, 250);
 
 
           },
-          onAutoplayBlocked: requestPlayback,
+          onAutoplayBlocked: showAutoplayBlocked,
           onStateChange: (event) => {
             if (event.data === YT.PlayerState.BUFFERING) {
               showBuffering();
