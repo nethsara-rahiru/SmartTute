@@ -134,6 +134,7 @@
   const feedback = document.querySelector('#feedback');
   const continueButton = document.querySelector('#continueButton');
   const answerWaiting = document.querySelector('#answerWaiting');
+  const editAnswerButton = document.querySelector('#editAnswerButton');
   const correctResultCard = document.querySelector('#correctResultCard');
   const wrongResultCard = document.querySelector('#wrongResultCard');
   const wrongReviewContainer = document.querySelector('#wrongReviewContainer');
@@ -722,6 +723,8 @@
     savedAnswer = false;
     selectedChoice = null;
     if (answerWaiting) answerWaiting.classList.add('hidden');
+    if (liveTuteQuestion) liveTuteQuestion.inert = false;
+    if (answers) answers.inert = false;
     lastGradeResult = null;
     resetCelebrationUI();
     cpStartTime = Date.now();
@@ -765,6 +768,7 @@
         continueButton.classList.remove('hidden');
         continueButton.disabled = false;
         continueButton.textContent = 'Submit Answer';
+        if (collectRenderedAnswerIds().length === 1 && questionBody.querySelector('input.tute-answer-radio[type="radio"]') && !questionBody.querySelector('.tute-answer-input, .tute-hs-checkbox, input.tute-answer-radio[type="checkbox"]')) continueButton.classList.add('hidden');
       }
     } else {
       if (liveTuteQuestion) liveTuteQuestion.classList.add('hidden');
@@ -781,7 +785,7 @@
       if (questionMarks) questionMarks.textContent = '';
       if (questionBody) questionBody.innerHTML = q.text && q.title !== q.text ? '<p>' + escapeHtml(q.text) + '</p>' : '';
       if (continueButton) {
-        continueButton.classList.remove('hidden');
+        continueButton.classList.add('hidden');
         continueButton.textContent = 'Submit Answer';
       }
     }
@@ -946,6 +950,8 @@
       continueButton.classList.add('hidden');
     }
     if (answerWaiting) answerWaiting.classList.add('hidden');
+    if (liveTuteQuestion) liveTuteQuestion.inert = false;
+    if (answers) answers.inert = false;
 
     if (questionTimerEl) {
       questionTimerEl.textContent = timedOut ? 'Time up' : 'Done';
@@ -1019,8 +1025,17 @@
       if (!button || activeIndex < 0 || answered) return;
       selectedChoice = Number(button.dataset.answer);
       answers.querySelectorAll('.answer').forEach(item => item.classList.toggle('selected', item === button));
+      if (!savedAnswer && continueButton) continueButton.click();
     };
   }
+
+  if (questionBody) questionBody.addEventListener('change', event => {
+    const target = event.target;
+    if (answered || savedAnswer || !target.matches('input.tute-answer-radio[type="radio"]')) return;
+    const ids = collectRenderedAnswerIds();
+    if (ids.length !== 1 || questionBody.querySelector('.tute-answer-input, .tute-hs-checkbox, input.tute-answer-radio[type="checkbox"]')) return;
+    if (continueButton) continueButton.click();
+  });
 
   if (continueButton) {
     continueButton.onclick = () => {
@@ -1035,12 +1050,21 @@
       }
       savedAnswer = !savedAnswer;
       if (answerWaiting) answerWaiting.classList.toggle('hidden', !savedAnswer);
-      if (liveTuteQuestion) liveTuteQuestion.classList.toggle('hidden', savedAnswer || !isTute);
-      if (answers) answers.classList.toggle('hidden', savedAnswer || Boolean(isTute));
+      if (liveTuteQuestion) liveTuteQuestion.inert = savedAnswer;
+      if (answers) answers.inert = savedAnswer;
+      const autoSubmit = !isTute || (collectRenderedAnswerIds().length === 1 && questionBody.querySelector('input.tute-answer-radio[type="radio"]') && !questionBody.querySelector('.tute-answer-input, .tute-hs-checkbox, input.tute-answer-radio[type="checkbox"]'));
+      continueButton.classList.toggle('hidden', savedAnswer || Boolean(autoSubmit));
       continueButton.textContent = savedAnswer ? 'Edit answer' : 'Save answer';
       feedback.textContent = '';
+      if (savedAnswer && editAnswerButton) editAnswerButton.focus();
     };
   }
+  if (editAnswerButton) editAnswerButton.onclick = () => {
+    if (!savedAnswer || answered) return;
+    continueButton.onclick();
+    const choice = (questionBody && questionBody.querySelector('input.tute-answer-radio:checked')) || (answers && answers.querySelector('.answer.selected'));
+    if (choice) choice.focus(); else continueButton.focus();
+  };
 
   /* ──────────────────────────────────────────────────────
    *  YouTube API

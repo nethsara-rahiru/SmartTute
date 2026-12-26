@@ -193,7 +193,7 @@
               <span id="questionCount"></span>
             </div>
 
-            <div class="live-tute-question rendered-q-block" id="liveTuteQuestion">
+            <div class="answer-stage" id="answerStage"><div class="live-tute-question rendered-q-block" id="liveTuteQuestion">
               <div class="rendered-q-header">
                 <div class="rendered-q-title">
                   <span class="q-badge-num" id="liveQBadge">Question</span>
@@ -207,7 +207,7 @@
             <!-- MCQ fallback (legacy) -->
             <div class="answers hidden" id="answers"></div>
 
-            <div class="answer-waiting hidden" id="answerWaiting" role="status"><span class="answer-waiting-spinner" aria-hidden="true"></span><strong>Answer saved</strong><span>Waiting for the countdown to end. You can still edit your answer.</span></div>
+            <div class="answer-waiting hidden" id="answerWaiting"><div class="answer-waiting-popup"><span class="answer-waiting-spinner" aria-hidden="true"></span><strong>Answer saved</strong><span>Waiting for the countdown to end.</span><button type="button" class="continue-button" id="editAnswerButton">Edit answer</button></div></div></div>
 
             <p class="feedback hidden" id="feedback"></p>
             <button class="continue-button" id="continueButton" disabled>Submit answers</button>
