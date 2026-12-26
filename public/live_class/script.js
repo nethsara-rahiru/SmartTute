@@ -116,7 +116,6 @@
   const videoLoaderText = document.querySelector('#videoLoaderText');
   const videoLoaderSubstatus = document.querySelector('#videoLoaderSubstatus');
   const videoLoaderProgress = document.querySelector('#videoLoaderProgress');
-  const videoPlayButton = document.querySelector('#videoPlayButton');
   const questionBox = document.querySelector('#questionBox');
   const waiting = document.querySelector('#waitingQuestion');
   const waitingHeading = document.querySelector('#waitingHeading');
@@ -1101,7 +1100,6 @@
     if (videoLoaderText) videoLoaderText.textContent = 'Loading "' + lessonTitle + '"…';
     if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Connecting to video stream…';
     if (videoLoaderProgress) videoLoaderProgress.style.width = '0%';
-    if (videoPlayButton) videoPlayButton.classList.add('hidden');
 
     // Reveal the video only after five uninterrupted seconds of playback.
     const OVERLAY_HOLD_MS = 5000;
@@ -1136,7 +1134,6 @@
     }
 
     function revealAfterPlayback() {
-      if (videoPlayButton) videoPlayButton.classList.add('hidden');
       // Duplicate PLAYING events must not restart an existing countdown.
       if (revealTimer !== null) return;
       clearTimeout(startPromptTimer);
@@ -1169,12 +1166,8 @@
         if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Unable to load the video player. Check your connection and refresh the page.';
         return;
       }
-      if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Your browser needs a tap to start playback with sound.';
-      if (videoPlayButton) videoPlayButton.classList.remove('hidden');
+      if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Your browser blocked autoplay with sound. Allow autoplay for this site and refresh the page.';
     }
-    if (videoPlayButton) videoPlayButton.onclick = () => {
-      if (player && typeof player.unMute === 'function') { player.unMute(); player.playVideo(); videoPlayButton.classList.add('hidden'); }
-    };
     startPromptTimer = setTimeout(() => {
       if (playerReady) requestPlayback();
       else if (videoLoaderSubstatus) videoLoaderSubstatus.textContent = 'Unable to load the video player. Check your connection and refresh the page.';
@@ -1244,7 +1237,6 @@
           },
           onError: () => {
             clearTimeout(startPromptTimer);
-            if (videoPlayButton) videoPlayButton.classList.add('hidden');
             clearBuffering();
             loaderDismissed = true;
             cancelReveal();
