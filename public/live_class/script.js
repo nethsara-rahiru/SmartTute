@@ -151,17 +151,27 @@
   let confettiAnimId = null;
   let progressAnimFrame = null;
 
-  function runProgressBar(barEl, durationMs) {
-    if (!barEl) return;
+  function runProgressBar(barEl, durationMs, card) {
     if (progressAnimFrame) cancelAnimationFrame(progressAnimFrame);
-    barEl.style.width = '0%';
-    const startTime = performance.now();
+    if (barEl) barEl.style.width = '0%';
+    let previousTime = performance.now();
+    let elapsed = 0;
+    let speed = 1;
     function tick(now) {
-      const elapsed = now - startTime;
+      const delta = Math.max(0, now - previousTime);
+      previousTime = now;
+      const hovered = card && window.matchMedia('(hover: hover)').matches && card.matches(':hover');
+      const targetSpeed = hovered ? 0.2 : 1;
+      const nextSpeed = targetSpeed + (speed - targetSpeed) * Math.exp(-delta / 350);
+      elapsed += delta * (speed + nextSpeed) / 2;
+      speed = nextSpeed;
       const progress = Math.min(elapsed / durationMs, 1);
-      barEl.style.width = (progress * 100) + '%';
+      if (barEl) barEl.style.width = (progress * 100) + '%';
       if (progress < 1) {
         progressAnimFrame = requestAnimationFrame(tick);
+      } else {
+        progressAnimFrame = null;
+        dismissQuestionBoxAnimated();
       }
     }
     progressAnimFrame = requestAnimationFrame(tick);
@@ -174,7 +184,7 @@
 
     if (correctResultCard) {
       correctResultCard.classList.remove('hidden');
-      runProgressBar(correctProgressBar, CORRECT_DURATION_MS);
+      runProgressBar(correctProgressBar, CORRECT_DURATION_MS, correctResultCard);
     }
 
     if (celebrationCanvas) {
@@ -231,7 +241,7 @@
 
     if (wrongResultCard) {
       wrongResultCard.classList.remove('hidden');
-      runProgressBar(wrongProgressBar, WRONG_DURATION_MS);
+      runProgressBar(wrongProgressBar, WRONG_DURATION_MS, wrongResultCard);
     }
   }
 
@@ -1029,7 +1039,6 @@
     if (lastGradeResult === true) {
       // Big animated checkmark
       showCorrectCelebration();
-      scheduleAutoHideQuestionBox(CORRECT_DURATION_MS);
     } else {
       // Wrong answer review showing question, student answer, correct answer
       showWrongAnswerReview(lastGradeDetails || {
@@ -1037,17 +1046,10 @@
         studentAnswer: timedOut ? '(Timed out - no answer)' : '(Incorrect answer)',
         correctAnswer: (typeof q.correct === 'number' && q.options) ? q.options[q.correct] : 'See solution'
       });
-      scheduleAutoHideQuestionBox(WRONG_DURATION_MS);
     }
   }
 
-  let hideQuestionBoxTimeout = null;
-
   function dismissQuestionBoxAnimated() {
-    if (hideQuestionBoxTimeout) {
-      clearTimeout(hideQuestionBoxTimeout);
-      hideQuestionBoxTimeout = null;
-    }
     if (!questionBox) return;
 
     // A batch stays in the question flow until every selected question is attempted.
@@ -1077,13 +1079,6 @@
       }
       activeIndex = -1;
     }, 450);
-  }
-
-  function scheduleAutoHideQuestionBox(delayMs) {
-    if (hideQuestionBoxTimeout) clearTimeout(hideQuestionBoxTimeout);
-    hideQuestionBoxTimeout = setTimeout(() => {
-      dismissQuestionBoxAnimated();
-    }, delayMs || CORRECT_DURATION_MS);
   }
 
   if (answers) {
