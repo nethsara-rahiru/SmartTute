@@ -3529,6 +3529,12 @@ body.dark-mode .q-badge-num {
     font-weight: 600;
 }
 
+.live-tute-question .mcq-option-pill:has(input.tute-answer-radio:checked) {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+    box-shadow: inset 0 0 0 1px var(--brand), 0 0 0 3px rgba(176,141,69,.15);
+}
+
 .mcq-option-pill:has(input[type="checkbox"]:checked)::after {
     content: '✓';
     display: grid;
