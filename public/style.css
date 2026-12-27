@@ -5209,6 +5209,12 @@ body.dark-mode .question-drag-item:hover {
 }
 .inspector-form [hidden] { display: none !important; }
 #understandingFields input { width: 100%; padding: 8px 10px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-input); color: var(--ink); font: inherit; }
+.understanding-option-heading, .understanding-option-row { display: grid; grid-template-columns: minmax(0, 4fr) minmax(55px, 1fr) 28px; gap: 6px; align-items: center; }
+.understanding-option-heading { color: var(--muted); font-size: .75rem; font-weight: 700; }
+.understanding-option-row input { min-width: 0; }
+.understanding-remove { border: 0; background: transparent; color: var(--muted); font-size: 1.2rem; cursor: pointer; }
+.understanding-remove:disabled { opacity: .35; cursor: not-allowed; }
+#addUnderstandingOption { margin-top: 8px; }
 #understandingTool { width: 100%; cursor: grab; text-align: left; color: var(--ink); font: inherit; }
 #understandingTool small { display: block; color: var(--muted); }
 
@@ -5308,7 +5314,7 @@ body.dark-mode .question-drag-item:hover {
 
 /* Timeline Container */
 .timeline-container {
-    height: 200px;
+    height: 255px;
     background: var(--surface-card);
     border-top: 1px solid var(--line);
     display: flex;
@@ -5477,6 +5483,11 @@ body.dark-mode .question-drag-item:hover {
 }
 
 .checkpoint-marker.checkpoint-duration { transform: none; top: 5px; height: 44px; min-width: 2px; overflow: hidden; border: 1px solid var(--brand); border-radius: 5px; background: var(--brand-soft); }
+.checkpoint-marker.checkpoint-understanding { top: 5px; height: 44px; min-width: 75px; max-width: 130px; border: 1px solid var(--brand); border-radius: 5px; background: var(--brand-soft); }
+.checkpoint-understanding .marker-pill { height: 100%; padding: 4px 8px; border-radius: 0; background: transparent; box-shadow: none; color: var(--ink); }
+.checkpoint-understanding .marker-line { display: none; }
+.checkpoint-understanding.active { box-shadow: 0 0 0 2px var(--brand); }
+.checkpoint-understanding.active .marker-pill { background: transparent; box-shadow: none; }
 .checkpoint-duration .marker-pill { height: 100%; padding: 4px 6px; border-radius: 0; background: transparent; box-shadow: none; color: var(--ink); overflow: hidden; }
 .checkpoint-duration .marker-line { display: none; }
 .checkpoint-duration.active { box-shadow: 0 0 0 2px var(--brand); }

@@ -49,6 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const timelineRuler         = document.getElementById('timelineRuler');
     const timelinePlayhead      = document.getElementById('timelinePlayhead');
     const questionsTrackContent = document.getElementById('questionsTrackContent');
+    const understandingTrackContent = document.getElementById('understandingTrackContent');
     const timeDisplay           = document.getElementById('timeDisplay');
     const btnTlPlay             = document.getElementById('btnTlPlay');
     const btnTlPause            = document.getElementById('btnTlPause');
@@ -325,37 +326,35 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /* Drop toolbox item onto track */
-    if (questionsTrackContent) {
-        questionsTrackContent.addEventListener('dragover', (e) => {
+    [questionsTrackContent, understandingTrackContent].filter(Boolean).forEach(track => {
+        track.addEventListener('dragover', (e) => {
             e.preventDefault();
             e.dataTransfer.dropEffect = 'copy';
         });
 
-        questionsTrackContent.addEventListener('drop', (e) => {
+        track.addEventListener('drop', (e) => {
             e.preventDefault();
             if (e.dataTransfer.getData('checkpointType') === 'understanding') {
-                const rect = questionsTrackContent.getBoundingClientRect();
+                const rect = track.getBoundingClientRect();
                 addUnderstandingCheckpoint(Math.round(Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) * videoDuration));
                 return;
             }
             const qIndex = parseInt(e.dataTransfer.getData('questionIndex'), 10);
             if (isNaN(qIndex)) return;
-            const rect = questionsTrackContent.getBoundingClientRect();
+            const rect = track.getBoundingClientRect();
             const pct  = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
             const time = Math.round(pct * videoDuration);
             addCheckpoint(qIndex, time);
         });
-    }
+    });
 
     /* CHECKPOINTS */
     const understandingTool = document.getElementById('understandingTool');
     const understandingFields = document.getElementById('understandingFields');
     const cpQuestionField = document.getElementById('cpQuestionField');
     const understandingText = document.getElementById('understandingText');
-    const understandingYes = document.getElementById('understandingYes');
-    const understandingNo = document.getElementById('understandingNo');
-    const understandingYesTime = document.getElementById('understandingYesTime');
-    const understandingNoTime = document.getElementById('understandingNoTime');
+    const understandingOptionRows = document.getElementById('understandingOptionRows');
+    const addUnderstandingOption = document.getElementById('addUnderstandingOption');
     function addUnderstandingCheckpoint(time) {
         const cp = { id: 'cp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), type: 'understanding', time: Math.max(0, Math.min(time, videoDuration)), displayText: 'Did you understand?', options: [{ label: 'Yes', rewindTo: null }, { label: 'No', rewindTo: null }], pauseVideo: false, duration: 60 };
         checkpoints.push(cp); renderTimelineMarkers(); selectCheckpoint(cp.id);
@@ -368,13 +367,30 @@ document.addEventListener('DOMContentLoaded', () => {
         const match = value.trim().match(/^(\d+)[.:]([0-5]\d)$/);
         return match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
     }
-    [understandingText, understandingYes, understandingNo, understandingYesTime, understandingNoTime].forEach(input => input.addEventListener('input', () => {
+    understandingText.addEventListener('input', () => {
         const cp = checkpoints.find(item => item.id === activeCheckpointId);
         if (!cp || cp.type !== 'understanding') return;
         cp.displayText = understandingText.value;
-        cp.options[0].label = understandingYes.value; cp.options[1].label = understandingNo.value;
-        [understandingYesTime, understandingNoTime].forEach((field, index) => { const value = parseRewind(field.value); field.setCustomValidity(Number.isNaN(value) ? 'Use minutes.seconds, for example 4.05.' : ''); cp.options[index].rewindTo = value; });
-    }));
+    });
+    function renderUnderstandingOptions(cp) {
+        understandingOptionRows.replaceChildren();
+        cp.options.forEach((option, index) => {
+            const row = document.createElement('div'); row.className = 'understanding-option-row';
+            const label = document.createElement('input'); label.type = 'text'; label.maxLength = 80; label.value = option.label || ''; label.placeholder = 'Option'; label.setAttribute('aria-label', 'Option ' + (index + 1) + ' text');
+            const time = document.createElement('input'); time.type = 'text'; time.inputMode = 'decimal'; time.value = formatRewind(option.rewindTo); time.placeholder = '4.05'; time.setAttribute('aria-label', 'Option ' + (index + 1) + ' rewind time');
+            const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'understanding-remove'; remove.textContent = '×'; remove.setAttribute('aria-label', 'Remove option ' + (index + 1)); remove.disabled = cp.options.length <= 2;
+            label.addEventListener('input', () => { option.label = label.value; });
+            time.addEventListener('input', () => { const value = parseRewind(time.value); time.setCustomValidity(Number.isNaN(value) ? 'Use minutes.seconds, for example 4.05.' : ''); option.rewindTo = value; });
+            remove.addEventListener('click', () => { cp.options.splice(index, 1); renderUnderstandingOptions(cp); });
+            row.append(label, time, remove); understandingOptionRows.appendChild(row);
+        });
+    }
+    addUnderstandingOption.addEventListener('click', () => {
+        const cp = checkpoints.find(item => item.id === activeCheckpointId);
+        if (!cp || cp.type !== 'understanding') return;
+        cp.options.push({ label: '', rewindTo: null }); renderUnderstandingOptions(cp);
+        understandingOptionRows.lastElementChild.querySelector('input').focus();
+    });
     function addCheckpoint(questionIndices, triggerTime) {
         triggerTime = triggerTime || 30;
         const indices = (Array.isArray(questionIndices) ? questionIndices : [questionIndices])
@@ -395,6 +411,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderTimelineMarkers() {
         questionsTrackContent.innerHTML = '';
+        understandingTrackContent.innerHTML = '';
         checkpoints.forEach((cp) => {
             const pct  = Math.min(100, Math.max(0, (cp.time / videoDuration) * 100));
             const qNums = (cp.questionIndices || [cp.questionIndex]).map(i => i + 1);
@@ -403,13 +420,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const marker = document.createElement('div');
             marker.className = 'checkpoint-marker' + (activeCheckpointId === cp.id ? ' active' : '');
             marker.style.left = pct + '%';
+            if (cp.type === 'understanding') marker.classList.add('checkpoint-understanding');
             if (cp.type !== 'understanding') {
                 marker.classList.add('checkpoint-duration');
                 const seconds = (Number(cp.duration) || 60) * Math.max(1, qNums.length);
                 marker.style.width = Math.max(0, Math.min(seconds, videoDuration - cp.time) / videoDuration * 100) + '%';
             }
             marker.dataset.cpId = cp.id;
-            marker.title = qLabel + ' (' + qNums.length + ' question' + (qNums.length === 1 ? '' : 's') + ') - drag to change trigger time';
+            marker.title = cp.type === 'understanding' ? 'Understanding check - drag to change trigger time' : qLabel + ' (' + qNums.length + ' question' + (qNums.length === 1 ? '' : 's') + ') - drag to change trigger time';
 
             marker.innerHTML =
                 '<div class="marker-pill">' +
@@ -427,7 +445,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 selectCheckpoint(cp.id);
             });
 
-            questionsTrackContent.appendChild(marker);
+            (cp.type === 'understanding' ? understandingTrackContent : questionsTrackContent).appendChild(marker);
         });
     }
 
@@ -448,7 +466,7 @@ document.addEventListener('DOMContentLoaded', () => {
         marker.setPointerCapture(e.pointerId);
         marker.classList.add('dragging');
 
-        const trackRect = questionsTrackContent.getBoundingClientRect();
+        const trackRect = marker.parentElement.getBoundingClientRect();
 
         function onMove(ev) {
             const dx   = ev.clientX - dragStartX;
@@ -503,9 +521,8 @@ document.addEventListener('DOMContentLoaded', () => {
         cpDurationInput.closest('.form-field').hidden = isUnderstanding;
         cpPauseToggle.closest('.form-field').hidden = isUnderstanding;
         if (isUnderstanding) {
-            if (!Array.isArray(cp.options) || cp.options.length !== 2) cp.options = [{ label: 'Yes', rewindTo: null }, { label: 'No', rewindTo: null }];
-            understandingText.value = cp.displayText || ''; understandingYes.value = cp.options[0].label || ''; understandingNo.value = cp.options[1].label || '';
-            understandingYesTime.value = formatRewind(cp.options[0].rewindTo); understandingNoTime.value = formatRewind(cp.options[1].rewindTo);
+            if (!Array.isArray(cp.options) || cp.options.length < 2) cp.options = [{ label: 'Yes', rewindTo: null }, { label: 'No', rewindTo: null }];
+            understandingText.value = cp.displayText || ''; renderUnderstandingOptions(cp);
         }
         const questionCount = (cp.questionIndices || [cp.questionIndex]).length;
         if (activeItemBadge) activeItemBadge.textContent = isUnderstanding ? 'Understanding check' : 'Checkpoint · ' + questionCount + ' question' + (questionCount === 1 ? '' : 's');
@@ -1031,8 +1048,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (ytUrlInput) ytUrlInput.focus();
             return false;
         }
-        if (checkpoints.some(cp => cp.type === 'understanding' && (!cp.displayText.trim() || !Array.isArray(cp.options) || cp.options.some(option => !option.label.trim() || (option.rewindTo !== null && (!Number.isFinite(option.rewindTo) || option.rewindTo >= cp.time)))))) {
-            alert('Enter the check text and both option labels. Rewind times must use minutes.seconds and be before the checkpoint.'); return false;
+        if (checkpoints.some(cp => cp.type === 'understanding' && (!cp.displayText.trim() || !Array.isArray(cp.options) || cp.options.length < 2 || cp.options.some(option => !option.label.trim() || (option.rewindTo !== null && (!Number.isFinite(option.rewindTo) || option.rewindTo >= cp.time)))))) {
+            alert('Enter the check text and at least two option labels. Rewind times must use minutes.seconds and be before the checkpoint.'); return false;
         }
         const questionCheckpoints = checkpoints.filter(cp => cp.type !== 'understanding');
         if (questionCheckpoints.length && (!selectedTute || !Array.isArray(selectedTute.questions) || questionCheckpoints.some(cp => {

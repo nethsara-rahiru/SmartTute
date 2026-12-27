@@ -126,8 +126,9 @@
                             </div>
                             <div id="understandingFields" hidden>
                                 <div class="form-field"><label for="understandingText">Display text</label><input type="text" id="understandingText" maxlength="300" placeholder="Did you understand?" /></div>
-                                <div class="form-field"><label for="understandingYes">First option</label><input id="understandingYes" maxlength="80" placeholder="Yes" /><label for="understandingYesTime">Rewind to (minutes.seconds, blank to continue)</label><input id="understandingYesTime" inputmode="decimal" placeholder="e.g. 4.05" /></div>
-                                <div class="form-field"><label for="understandingNo">Second option</label><input id="understandingNo" maxlength="80" placeholder="No" /><label for="understandingNoTime">Rewind to (minutes.seconds, blank to continue)</label><input id="understandingNoTime" inputmode="decimal" placeholder="e.g. 4.05" /></div>
+                                <div class="understanding-option-heading"><span>Option text</span><span>Rewind to</span></div>
+                                <div id="understandingOptionRows"></div><small class="field-hint">Use minutes.seconds, e.g. 4.05. Leave blank to continue.</small>
+                                <button type="button" class="org-btn org-btn-secondary btn-sm" id="addUnderstandingOption" aria-label="Add option"><i class="fa-solid fa-plus"></i> Add option</button>
                             </div>
 
                             <div class="form-row">
@@ -220,6 +221,7 @@
                         <!-- Dynamic Checkpoint Markers -->
                     </div>
                 </div>
+                <div class="timeline-track track-understanding"><div class="track-label"><i class="fa-solid fa-comments"></i> Checks</div><div class="track-content" id="understandingTrackContent"></div></div>
             </div>
         </section>
     </main>
