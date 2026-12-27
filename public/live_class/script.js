@@ -695,8 +695,15 @@
   }
 
   function checkVideoTime() {
-    if (!player || activeIndex > -1 || !player.getCurrentTime) return;
+    if (!player || !player.getCurrentTime) return;
     const cur = player.getCurrentTime();
+    if (activeIndex > -1) {
+      const current = checkpoints[activeIndex];
+      if (!current || current.type !== 'understanding' || cur < (Number(current.time) || 0) + Math.max(5, Number(current.duration) || 60)) return;
+      completed.add(activeIndex);
+      document.getElementById('understandingOverlay').classList.add('hidden');
+      activeIndex = -1;
+    }
     const next = checkpoints.findIndex((cp, i) => !completed.has(i) && cur >= (Number(cp.time) || 0));
     if (next > -1) showCheckpoint(next);
   }
@@ -1290,6 +1297,10 @@
               cancelReveal();
             }
             if (event.data === YT.PlayerState.ENDED) {
+              if (activeIndex >= 0 && checkpoints[activeIndex] && checkpoints[activeIndex].type === 'understanding') {
+                completed.add(activeIndex); activeIndex = -1;
+                document.getElementById('understandingOverlay').classList.add('hidden');
+              }
               if (connectAudioButton) connectAudioButton.classList.add('hidden');
               clearBuffering();
               loaderDismissed = true;

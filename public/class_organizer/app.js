@@ -421,11 +421,9 @@ document.addEventListener('DOMContentLoaded', () => {
             marker.className = 'checkpoint-marker' + (activeCheckpointId === cp.id ? ' active' : '');
             marker.style.left = pct + '%';
             if (cp.type === 'understanding') marker.classList.add('checkpoint-understanding');
-            if (cp.type !== 'understanding') {
-                marker.classList.add('checkpoint-duration');
-                const seconds = (Number(cp.duration) || 60) * Math.max(1, qNums.length);
-                marker.style.width = Math.max(0, Math.min(seconds, videoDuration - cp.time) / videoDuration * 100) + '%';
-            }
+            marker.classList.add('checkpoint-duration');
+            const seconds = (Number(cp.duration) || 60) * (cp.type === 'understanding' ? 1 : Math.max(1, qNums.length));
+            marker.style.width = Math.max(0, Math.min(seconds, videoDuration - cp.time) / videoDuration * 100) + '%';
             marker.dataset.cpId = cp.id;
             marker.title = cp.type === 'understanding' ? 'Understanding check - drag to change trigger time' : qLabel + ' (' + qNums.length + ' question' + (qNums.length === 1 ? '' : 's') + ') - drag to change trigger time';
 
@@ -476,7 +474,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             cp.time = newT;
             marker.style.left = ((newT / videoDuration) * 100) + '%';
-            if (cp.type !== 'understanding') marker.style.width = (Math.max(0, Math.min((Number(cp.duration) || 60) * Math.max(1, (cp.questionIndices || [cp.questionIndex]).length), videoDuration - newT)) / videoDuration * 100) + '%';
+            marker.style.width = (Math.max(0, Math.min((Number(cp.duration) || 60) * (cp.type === 'understanding' ? 1 : Math.max(1, (cp.questionIndices || [cp.questionIndex]).length)), videoDuration - newT)) / videoDuration * 100) + '%';
             const timeSpan = marker.querySelector('.marker-time');
             if (timeSpan) timeSpan.textContent = '(' + formatTime(newT) + ')';
 
@@ -518,7 +516,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (inspectorForm)  inspectorForm.classList.remove('hidden');
         const isUnderstanding = cp.type === 'understanding';
         understandingFields.hidden = !isUnderstanding; cpQuestionField.hidden = isUnderstanding;
-        cpDurationInput.closest('.form-field').hidden = isUnderstanding;
+        cpDurationInput.closest('.form-field').hidden = false;
         cpPauseToggle.closest('.form-field').hidden = isUnderstanding;
         if (isUnderstanding) {
             if (!Array.isArray(cp.options) || cp.options.length < 2) cp.options = [{ label: 'Yes', rewindTo: null }, { label: 'No', rewindTo: null }];
@@ -653,7 +651,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (seek && player && isPlayerReady && player.seekTo) {
             player.seekTo(scrubTime, true);
         }
-        if (seek) syncWorksheetPreview(scrubTime);
+        if (seek) { syncUnderstandingPreview(scrubTime); syncWorksheetPreview(scrubTime); }
         return scrubTime;
     }
 
@@ -886,7 +884,7 @@ document.addEventListener('DOMContentLoaded', () => {
             publishedAt: new Date().toISOString(),
             videoDuration: videoDuration,
             checkpoints: sorted.map((cp) => {
-                if (cp.type === 'understanding') return { id: cp.id, type: cp.type, time: cp.time, displayText: cp.displayText.trim(), options: cp.options.map(option => ({ label: option.label.trim(), rewindTo: option.rewindTo })) };
+                if (cp.type === 'understanding') return { id: cp.id, type: cp.type, time: cp.time, duration: Math.max(5, Number(cp.duration) || 60), displayText: cp.displayText.trim(), options: cp.options.map(option => ({ label: option.label.trim(), rewindTo: option.rewindTo })) };
                 const questionIndices = (cp.questionIndices || [cp.questionIndex]).filter(Number.isInteger);
                 const questions = selectedTute && Array.isArray(selectedTute.questions)
                     ? questionIndices.map(index => serializeQuestion(selectedTute.questions[index], index))
@@ -927,12 +925,18 @@ document.addEventListener('DOMContentLoaded', () => {
     /* PREVIEW TRIGGERS */
 
     function checkPreviewTrigger(curTime) {
+        syncUnderstandingPreview(curTime);
         syncWorksheetPreview(curTime);
-        const cp = checkpoints.find(c => c.type === 'understanding' && Math.abs(c.time - curTime) < 0.4);
-        if (cp && activeTriggeredCpId !== cp.id) {
-            activeTriggeredCpId = cp.id;
-            triggerPreviewCheckpoint(cp);
+    }
+
+    function syncUnderstandingPreview(time) {
+        const cp = checkpoints.find(item => item.type === 'understanding' && time >= item.time && time < item.time + Math.max(5, Number(item.duration) || 60));
+        if (!cp) {
+            if (previewQOverlay && previewQOverlay.classList.contains('preview-understanding')) previewQOverlay.classList.add('hidden');
+            if (activeTriggeredCpId && checkpoints.some(item => item.id === activeTriggeredCpId && item.type === 'understanding')) activeTriggeredCpId = null;
+            return;
         }
+        if (activeTriggeredCpId !== cp.id || (previewQOverlay && previewQOverlay.classList.contains('hidden'))) { activeTriggeredCpId = cp.id; triggerPreviewCheckpoint(cp); }
     }
 
     function syncWorksheetPreview(time) {
@@ -1055,7 +1059,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (ytUrlInput) ytUrlInput.focus();
             return false;
         }
-        if (checkpoints.some(cp => cp.timeInvalid || (cp.type !== 'understanding' && cp.durationInvalid))) { alert('Enter valid trigger times and time limits in minutes.seconds, for example 5.23.'); return false; }
+        if (checkpoints.some(cp => cp.timeInvalid || cp.durationInvalid)) { alert('Enter valid trigger times and time limits in minutes.seconds, for example 5.23.'); return false; }
         if (checkpoints.some(cp => cp.type === 'understanding' && (!cp.displayText.trim() || !Array.isArray(cp.options) || cp.options.length < 2 || cp.options.some(option => !option.label.trim() || (option.rewindTo !== null && (!Number.isFinite(option.rewindTo) || option.rewindTo >= cp.time)))))) {
             alert('Enter the check text and at least two option labels. Rewind times must use minutes.seconds and be before the checkpoint.'); return false;
         }

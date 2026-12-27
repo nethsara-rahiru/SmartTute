@@ -5483,7 +5483,7 @@ body.dark-mode .question-drag-item:hover {
 }
 
 .checkpoint-marker.checkpoint-duration { transform: none; top: 5px; height: 44px; min-width: 2px; overflow: hidden; border: 1px solid var(--brand); border-radius: 5px; background: var(--brand-soft); }
-.checkpoint-marker.checkpoint-understanding { top: 5px; height: 44px; min-width: 75px; max-width: 130px; border: 1px solid var(--brand); border-radius: 5px; background: var(--brand-soft); }
+.checkpoint-marker.checkpoint-understanding { top: 5px; height: 44px; min-width: 2px; border: 1px solid var(--brand); border-radius: 5px; background: var(--brand-soft); }
 .checkpoint-understanding .marker-pill { height: 100%; padding: 4px 8px; border-radius: 0; background: transparent; box-shadow: none; color: var(--ink); }
 .checkpoint-understanding .marker-line { display: none; }
 .checkpoint-understanding.active { box-shadow: 0 0 0 2px var(--brand); }
