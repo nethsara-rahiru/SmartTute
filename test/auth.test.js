@@ -117,7 +117,7 @@ test('class checkpoints preserve ordered question batches for the live class', a
                 { type: 'mcq', title: 'First batch question', options: ['A', 'B'], correct: 0 },
                 { type: 'mcq', title: 'Second batch question', options: ['C', 'D'], correct: 1 }
             ]
-        }]
+        }, { id: 'understanding-1', type: 'understanding', time: 300, displayText: 'Was that clear?', options: [{ label: 'Yes', rewindTo: null }, { label: 'No', rewindTo: 245 }] }]
     };
     const saved = await request('/api/classes', { method: 'POST', cookie: adminCookie, body: payload });
     assert.equal(saved.status, 200);
@@ -126,6 +126,8 @@ test('class checkpoints preserve ordered question batches for the live class', a
     const publicClass = await request('/api/classes/BATCH-TEST');
     assert.equal(publicClass.status, 200);
     assert.deepEqual(publicClass.data.checkpoints[0].questions.map(question => question.title), ['First batch question', 'Second batch question']);
+    assert.equal(publicClass.data.checkpoints[1].type, 'understanding');
+    assert.equal(publicClass.data.checkpoints[1].options[1].rewindTo, 245);
 });
 test('teacher and admin management is restricted across page and API routes', async () => {
     const registered = await request('/api/auth/register', { method: 'POST', body: { ...credentials, email: 'teacher@example.test' } });

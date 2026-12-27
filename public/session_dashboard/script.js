@@ -318,6 +318,7 @@
     if (isDemo && demoState) return demoState.checkpoints;
     const checkpoints = ((activeClass && activeClass.checkpoints) || []).slice().sort((a, b) => (a.time || 0) - (b.time || 0));
     return checkpoints.flatMap((cp, cpIndex) => {
+      if (cp.type === 'understanding') return [];
       const questions = Array.isArray(cp.questions) && cp.questions.length ? cp.questions : [cp.question || {}];
       const baseId = cp.id || ('cp_' + cpIndex);
       return questions.map((question, questionIndex) => ({

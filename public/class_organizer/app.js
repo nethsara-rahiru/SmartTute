@@ -209,6 +209,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         checkpoints = (classData.checkpoints || []).map((cp, idx) => ({
+            ...cp,
             id: cp.id || ('cp_' + Date.now() + '_' + idx),
             questionIndex: Number(cp.questionIndex) || 0,
             questionIndices: Array.isArray(cp.questionIndices) && cp.questionIndices.length
@@ -332,6 +333,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         questionsTrackContent.addEventListener('drop', (e) => {
             e.preventDefault();
+            if (e.dataTransfer.getData('checkpointType') === 'understanding') {
+                const rect = questionsTrackContent.getBoundingClientRect();
+                addUnderstandingCheckpoint(Math.round(Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) * videoDuration));
+                return;
+            }
             const qIndex = parseInt(e.dataTransfer.getData('questionIndex'), 10);
             if (isNaN(qIndex)) return;
             const rect = questionsTrackContent.getBoundingClientRect();
@@ -342,6 +348,33 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /* CHECKPOINTS */
+    const understandingTool = document.getElementById('understandingTool');
+    const understandingFields = document.getElementById('understandingFields');
+    const cpQuestionField = document.getElementById('cpQuestionField');
+    const understandingText = document.getElementById('understandingText');
+    const understandingYes = document.getElementById('understandingYes');
+    const understandingNo = document.getElementById('understandingNo');
+    const understandingYesTime = document.getElementById('understandingYesTime');
+    const understandingNoTime = document.getElementById('understandingNoTime');
+    function addUnderstandingCheckpoint(time) {
+        const cp = { id: 'cp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), type: 'understanding', time: Math.max(0, Math.min(time, videoDuration)), displayText: 'Did you understand?', options: [{ label: 'Yes', rewindTo: null }, { label: 'No', rewindTo: null }], pauseVideo: false, duration: 60 };
+        checkpoints.push(cp); renderTimelineMarkers(); selectCheckpoint(cp.id);
+    }
+    understandingTool.addEventListener('dragstart', e => { e.dataTransfer.setData('checkpointType', 'understanding'); e.dataTransfer.effectAllowed = 'copy'; });
+    understandingTool.addEventListener('click', () => addUnderstandingCheckpoint(player && isPlayerReady ? Math.floor(player.getCurrentTime()) : 30));
+    function formatRewind(seconds) { return seconds == null ? '' : Math.floor(seconds / 60) + '.' + String(seconds % 60).padStart(2, '0'); }
+    function parseRewind(value) {
+        if (!value.trim()) return null;
+        const match = value.trim().match(/^(\d+)[.:]([0-5]\d)$/);
+        return match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
+    }
+    [understandingText, understandingYes, understandingNo, understandingYesTime, understandingNoTime].forEach(input => input.addEventListener('input', () => {
+        const cp = checkpoints.find(item => item.id === activeCheckpointId);
+        if (!cp || cp.type !== 'understanding') return;
+        cp.displayText = understandingText.value;
+        cp.options[0].label = understandingYes.value; cp.options[1].label = understandingNo.value;
+        [understandingYesTime, understandingNoTime].forEach((field, index) => { const value = parseRewind(field.value); field.setCustomValidity(Number.isNaN(value) ? 'Use minutes.seconds, for example 4.05.' : ''); cp.options[index].rewindTo = value; });
+    }));
     function addCheckpoint(questionIndices, triggerTime) {
         triggerTime = triggerTime || 30;
         const indices = (Array.isArray(questionIndices) ? questionIndices : [questionIndices])
@@ -365,7 +398,7 @@ document.addEventListener('DOMContentLoaded', () => {
         checkpoints.forEach((cp) => {
             const pct  = Math.min(100, Math.max(0, (cp.time / videoDuration) * 100));
             const qNums = (cp.questionIndices || [cp.questionIndex]).map(i => i + 1);
-            const qLabel = qNums.length === 1 ? 'Q' + qNums[0] : 'Q' + qNums[0] + '–Q' + qNums[qNums.length - 1];
+            const qLabel = cp.type === 'understanding' ? 'Check' : (qNums.length === 1 ? 'Q' + qNums[0] : 'Q' + qNums[0] + '–Q' + qNums[qNums.length - 1]);
 
             const marker = document.createElement('div');
             marker.className = 'checkpoint-marker' + (activeCheckpointId === cp.id ? ' active' : '');
@@ -459,8 +492,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (inspectorEmpty) inspectorEmpty.classList.add('hidden');
         if (inspectorForm)  inspectorForm.classList.remove('hidden');
+        const isUnderstanding = cp.type === 'understanding';
+        understandingFields.hidden = !isUnderstanding; cpQuestionField.hidden = isUnderstanding;
+        cpDurationInput.closest('.form-field').hidden = isUnderstanding;
+        cpPauseToggle.closest('.form-field').hidden = isUnderstanding;
+        if (isUnderstanding) {
+            if (!Array.isArray(cp.options) || cp.options.length !== 2) cp.options = [{ label: 'Yes', rewindTo: null }, { label: 'No', rewindTo: null }];
+            understandingText.value = cp.displayText || ''; understandingYes.value = cp.options[0].label || ''; understandingNo.value = cp.options[1].label || '';
+            understandingYesTime.value = formatRewind(cp.options[0].rewindTo); understandingNoTime.value = formatRewind(cp.options[1].rewindTo);
+        }
         const questionCount = (cp.questionIndices || [cp.questionIndex]).length;
-        if (activeItemBadge) activeItemBadge.textContent = 'Checkpoint · ' + questionCount + ' question' + (questionCount === 1 ? '' : 's');
+        if (activeItemBadge) activeItemBadge.textContent = isUnderstanding ? 'Understanding check' : 'Checkpoint · ' + questionCount + ' question' + (questionCount === 1 ? '' : 's');
 
         updateInspectorQuestionDropdown();
         if (cpQuestionSelect) {
@@ -816,6 +858,7 @@ document.addEventListener('DOMContentLoaded', () => {
             publishedAt: new Date().toISOString(),
             videoDuration: videoDuration,
             checkpoints: sorted.map((cp) => {
+                if (cp.type === 'understanding') return { id: cp.id, type: cp.type, time: cp.time, displayText: cp.displayText.trim(), options: cp.options.map(option => ({ label: option.label.trim(), rewindTo: option.rewindTo })) };
                 const questionIndices = (cp.questionIndices || [cp.questionIndex]).filter(Number.isInteger);
                 const questions = selectedTute && Array.isArray(selectedTute.questions)
                     ? questionIndices.map(index => serializeQuestion(selectedTute.questions[index], index))
@@ -864,7 +907,32 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function triggerPreviewCheckpoint(cp) {
-        if (cp.pauseVideo && player && player.pauseVideo) player.pauseVideo();
+        const previewParent = cp.type === 'understanding' ? document.querySelector('.preview-player-wrap') : document.getElementById('previewWorksheetArea');
+        if (previewParent && previewQOverlay) previewParent.appendChild(previewQOverlay);
+        if (previewQOverlay) previewQOverlay.classList.toggle('preview-understanding', cp.type === 'understanding');
+        if (previewQOverlay) previewQOverlay.classList.toggle('preview-worksheet', cp.type !== 'understanding');
+        if (cp.type !== 'understanding' && cp.pauseVideo && player && player.pauseVideo) player.pauseVideo();
+        if (cp.type === 'understanding') {
+            if (previewQBadge) previewQBadge.textContent = 'Understanding check';
+            if (previewQTitle) previewQTitle.textContent = cp.displayText || 'Did you understand?';
+            if (previewQOptions) {
+                previewQOptions.replaceChildren();
+                cp.options.forEach(option => {
+                    const button = document.createElement('button'); button.type = 'button'; button.className = 'answer'; button.textContent = option.label;
+                    button.onclick = () => {
+                        previewQOverlay.classList.add('hidden');
+                        if (option.rewindTo != null && Number.isFinite(option.rewindTo) && option.rewindTo < cp.time && player && player.seekTo) {
+                            player.seekTo(option.rewindTo, true);
+                            if (player.getPlayerState && player.getPlayerState() === 0 && player.playVideo) player.playVideo();
+                        }
+                        activeTriggeredCpId = cp.id;
+                    };
+                    previewQOptions.appendChild(button);
+                });
+            }
+            if (previewQOverlay) previewQOverlay.classList.remove('hidden');
+            return;
+        }
         const questionIndices = cp.questionIndices || [cp.questionIndex];
         if (!selectedTute || !selectedTute.questions || !selectedTute.questions[questionIndices[0]]) return;
 
@@ -912,7 +980,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (ytUrlInput) ytUrlInput.focus();
             return false;
         }
-        if (checkpoints.length && (!selectedTute || !Array.isArray(selectedTute.questions) || checkpoints.some(cp => {
+        if (checkpoints.some(cp => cp.type === 'understanding' && (!cp.displayText.trim() || !Array.isArray(cp.options) || cp.options.some(option => !option.label.trim() || (option.rewindTo !== null && (!Number.isFinite(option.rewindTo) || option.rewindTo >= cp.time)))))) {
+            alert('Enter the check text and both option labels. Rewind times must use minutes.seconds and be before the checkpoint.'); return false;
+        }
+        const questionCheckpoints = checkpoints.filter(cp => cp.type !== 'understanding');
+        if (questionCheckpoints.length && (!selectedTute || !Array.isArray(selectedTute.questions) || questionCheckpoints.some(cp => {
             const indices = cp.questionIndices || [cp.questionIndex];
             return !indices.length || indices.some(index => !Number.isInteger(index) || !selectedTute.questions[index]);
         }))) {

@@ -82,6 +82,7 @@
                     </div>
 
                     <!-- Draggable Questions List -->
+                    <div class="tool-group"><label class="tool-label">Video interaction</label><button type="button" class="question-drag-item" id="understandingTool" draggable="true"><i class="fa-solid fa-grip-vertical"></i> Understanding check <small>Drag onto the timeline or click to add</small></button></div>
                     <div class="tool-group">
                         <label class="tool-label"><i class="fa-solid fa-layer-group text-purple"></i> Question Items</label>
                         <div class="bulk-question-toolbar">
@@ -114,10 +115,15 @@
                         <div class="inspector-form hidden" id="inspectorForm">
                             <h4><i class="fa-solid fa-sliders"></i> Checkpoint Settings</h4>
 
-                            <div class="form-field">
+                            <div class="form-field" id="cpQuestionField">
                                 <label for="cpQuestionSelect">Questions in this checkpoint</label>
                                 <select id="cpQuestionSelect" class="tool-select" multiple size="5" aria-describedby="cpQuestionHint"></select>
                                 <small id="cpQuestionHint" class="field-hint">Choose one or more questions. Students complete them in this order before the lesson continues.</small>
+                            </div>
+                            <div id="understandingFields" hidden>
+                                <div class="form-field"><label for="understandingText">Display text</label><input type="text" id="understandingText" maxlength="300" placeholder="Did you understand?" /></div>
+                                <div class="form-field"><label for="understandingYes">First option</label><input id="understandingYes" maxlength="80" placeholder="Yes" /><label for="understandingYesTime">Rewind to (minutes.seconds, blank to continue)</label><input id="understandingYesTime" inputmode="decimal" placeholder="e.g. 4.05" /></div>
+                                <div class="form-field"><label for="understandingNo">Second option</label><input id="understandingNo" maxlength="80" placeholder="No" /><label for="understandingNoTime">Rewind to (minutes.seconds, blank to continue)</label><input id="understandingNoTime" inputmode="decimal" placeholder="e.g. 4.05" /></div>
                             </div>
 
                             <div class="form-row">
@@ -169,6 +175,7 @@
                             </div>
                         </div>
                     </div>
+                    <div id="previewWorksheetArea" class="preview-worksheet-area"></div>
                 </div>
             </section>
         </div>

@@ -461,6 +461,15 @@ body.dark-mode .brand-logo { filter: none; }
     cursor: default;
 }
 
+.understanding-overlay { position: absolute; left: 50%; bottom: 15%; transform: translateX(-50%); z-index: 4; width: min(440px, calc(100% - 32px)); }
+.video-card:has(.connect-audio-button:not(.hidden)) .understanding-overlay { bottom: calc(15% + 65px); }
+.understanding-overlay.hidden { display: none; }
+.understanding-card { width: 100%; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-card); color: var(--ink); text-align: center; box-shadow: 0 16px 40px rgba(0,0,0,.3); }
+.understanding-card h2 { margin: 0 0 20px; font-size: 1.25rem; }
+.understanding-options { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.understanding-options button { min-width: 120px; padding: 12px 20px; border: 1px solid var(--brand); border-radius: 8px; background: var(--brand-soft); color: var(--ink); font: inherit; cursor: pointer; }
+.understanding-options button:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+
 .connect-audio-button {
     position: absolute;
     z-index: 3;
@@ -5176,6 +5185,10 @@ body.dark-mode .question-drag-item:hover {
     align-items: center;
     gap: 10px;
 }
+.inspector-form [hidden] { display: none !important; }
+#understandingFields input { width: 100%; padding: 8px 10px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-input); color: var(--ink); font: inherit; }
+#understandingTool { width: 100%; cursor: grab; text-align: left; color: var(--ink); font: inherit; }
+#understandingTool small { display: block; color: var(--muted); }
 
 /* Preview Section */
 .live-indicator {
@@ -5227,6 +5240,18 @@ body.dark-mode .question-drag-item:hover {
     padding: 1rem;
     z-index: 10;
 }
+
+.preview-q-overlay.preview-understanding { inset: auto auto 15% 50%; transform: translateX(-50%); width: min(440px, calc(100% - 32px)); display: block; padding: 0; background: transparent; backdrop-filter: none; }
+.preview-q-overlay.preview-understanding.hidden { display: none; }
+.preview-q-overlay.preview-worksheet { position: static; display: block; padding: 16px 0 0; background: transparent; backdrop-filter: none; }
+.preview-q-overlay.preview-worksheet.hidden { display: none; }
+.preview-worksheet .q-card { max-width: none; text-align: left; border: 1px solid var(--line); }
+.preview-worksheet-area:empty { display: none; }
+.preview-understanding .q-card { width: 100%; max-width: none; padding: 18px; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 40px rgba(0,0,0,.3); }
+.preview-understanding .q-card h4 { margin: 0 0 20px; font-size: 1.25rem; font-weight: 700; }
+.preview-understanding .q-badge, .preview-understanding #btnResumePreview { display: none; }
+.preview-understanding .q-options { flex-direction: row; justify-content: center; flex-wrap: wrap; gap: 12px; margin: 0; }
+.preview-understanding .q-options .answer { min-width: 120px; padding: 12px 20px; border: 1px solid var(--brand); border-radius: 8px; background: var(--brand-soft); color: var(--ink); text-align: center; }
 
 .q-card {
     background: var(--surface-card);

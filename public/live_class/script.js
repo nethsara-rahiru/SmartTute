@@ -717,6 +717,30 @@
   }
 
   function showCheckpoint(index, questionIndex) {
+    const checkpoint = checkpoints[index];
+    if (checkpoint && checkpoint.type === 'understanding') {
+      activeIndex = index;
+      const overlay = document.getElementById('understandingOverlay');
+      const prompt = document.getElementById('understandingPrompt');
+      const options = document.getElementById('understandingOptions');
+      prompt.textContent = checkpoint.displayText || 'Did you understand?';
+      options.replaceChildren();
+      (Array.isArray(checkpoint.options) ? checkpoint.options : []).forEach(option => {
+        const button = document.createElement('button');
+        button.type = 'button'; button.textContent = option.label || 'Continue';
+        button.onclick = () => {
+          completed.add(index); overlay.classList.add('hidden'); activeIndex = -1;
+          if (option.rewindTo != null && Number.isFinite(Number(option.rewindTo)) && Number(option.rewindTo) >= 0 && Number(option.rewindTo) < Number(checkpoint.time) && player && player.seekTo) {
+            player.seekTo(Number(option.rewindTo), true);
+            if (player.getPlayerState && player.getPlayerState() === 0 && player.playVideo) player.playVideo();
+          }
+        };
+        options.appendChild(button);
+      });
+      overlay.classList.remove('hidden');
+      if (options.firstElementChild) options.firstElementChild.focus();
+      return;
+    }
     activeIndex = index;
     activeQuestionIndex = Number.isInteger(questionIndex) ? questionIndex : 0;
     answered = false;
@@ -1085,6 +1109,7 @@
    *  Start class
    * ────────────────────────────────────────────────────── */
   function startClass(classData, session, elapsedSecOverride) {
+    document.getElementById('understandingOverlay').classList.add('hidden');
     hideAll();
     const videoComplete = document.querySelector('#videoComplete');
     if (videoComplete) videoComplete.classList.add('hidden');
