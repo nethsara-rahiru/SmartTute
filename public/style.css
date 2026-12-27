@@ -5268,6 +5268,7 @@ body.dark-mode .question-drag-item:hover {
 .preview-q-overlay.preview-worksheet { position: static; display: block; padding: 16px 0 0; background: transparent; backdrop-filter: none; }
 .preview-q-overlay.preview-worksheet.hidden { display: none; }
 .preview-worksheet .q-card { max-width: none; text-align: left; border: 1px solid var(--line); }
+.preview-worksheet #btnResumePreview { display: none; }
 .preview-question-timer { display: block; margin-top: 5px; font-size: .75rem; color: var(--muted); }
 .preview-worksheet-area:empty { display: none; }
 .preview-understanding .q-card { width: 100%; max-width: none; padding: 18px; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 40px rgba(0,0,0,.3); }

@@ -19,7 +19,6 @@ document.addEventListener('DOMContentLoaded', () => {
     let isScrubbing      = false;
     let scrubTime        = 0; // seconds — pointer position; play starts from here
     let activeTriggeredCpId = null;
-    let previewQuestionTimer = null;
     let selectedBulkQuestionIndices = new Set();
     let editingClassId   = null; // set when opening a saved class from Class Library
     const TRACK_LABEL_W  = 100; // must match .track-label width in CSS
@@ -630,6 +629,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (seek && player && isPlayerReady && player.seekTo) {
             player.seekTo(scrubTime, true);
         }
+        if (seek) syncWorksheetPreview(scrubTime);
         return scrubTime;
     }
 
@@ -650,8 +650,6 @@ document.addEventListener('DOMContentLoaded', () => {
         // Ignore clicks that start on a checkpoint marker
         if (e.target.closest && e.target.closest('.checkpoint-marker')) return;
         setPlayheadTime(timeFromClientX(e.clientX), { seek: true });
-        // Reset checkpoint trigger lock so seeking back can re-fire
-        activeTriggeredCpId = null;
     }
 
     if (timelineRuler) {
@@ -692,7 +690,6 @@ document.addEventListener('DOMContentLoaded', () => {
             timelinePlayhead.removeEventListener('pointercancel', onUp);
 
             setPlayheadTime(timeFromClientX(ev.clientX), { seek: true });
-            activeTriggeredCpId = null;
             isScrubbing = false;
 
             // Keep paused after scrub; play button resumes from pointer
@@ -906,23 +903,43 @@ document.addEventListener('DOMContentLoaded', () => {
     /* PREVIEW TRIGGERS */
 
     function checkPreviewTrigger(curTime) {
-        const cp = checkpoints.find(c => Math.abs(c.time - curTime) < 0.4);
+        syncWorksheetPreview(curTime);
+        const cp = checkpoints.find(c => c.type === 'understanding' && Math.abs(c.time - curTime) < 0.4);
         if (cp && activeTriggeredCpId !== cp.id) {
             activeTriggeredCpId = cp.id;
             triggerPreviewCheckpoint(cp);
         }
     }
 
+    function syncWorksheetPreview(time) {
+        const cp = checkpoints.find(item => {
+            if (item.type === 'understanding') return false;
+            const count = (item.questionIndices || [item.questionIndex]).length;
+            const duration = Math.max(5, Number(item.duration) || 60) * Math.max(1, count);
+            return time >= item.time && time < item.time + duration;
+        });
+        if (!cp) {
+            if (previewQOverlay && previewQOverlay.classList.contains('preview-worksheet')) previewQOverlay.classList.add('hidden');
+            if (activeTriggeredCpId && checkpoints.some(item => item.id === activeTriggeredCpId && item.type !== 'understanding')) activeTriggeredCpId = null;
+            return;
+        }
+        if (previewQOverlay && previewQOverlay.classList.contains('preview-understanding') && !previewQOverlay.classList.contains('hidden')) return;
+        if (activeTriggeredCpId !== cp.id || (previewQOverlay && previewQOverlay.classList.contains('hidden'))) {
+            activeTriggeredCpId = cp.id;
+            triggerPreviewCheckpoint(cp);
+        }
+        const timerLabel = document.getElementById('previewQuestionTimer');
+        const count = (cp.questionIndices || [cp.questionIndex]).length;
+        if (timerLabel) timerLabel.textContent = 'Remaining on timeline: ' + formatTime(Math.max(0, cp.time + Math.max(5, Number(cp.duration) || 60) * Math.max(1, count) - time));
+    }
+
     function triggerPreviewCheckpoint(cp) {
-        clearInterval(previewQuestionTimer);
-        previewQuestionTimer = null;
         const timerLabel = document.getElementById('previewQuestionTimer');
         if (timerLabel) timerLabel.textContent = '';
         const previewParent = cp.type === 'understanding' ? document.querySelector('.preview-player-wrap') : document.getElementById('previewWorksheetArea');
         if (previewParent && previewQOverlay) previewParent.appendChild(previewQOverlay);
         if (previewQOverlay) previewQOverlay.classList.toggle('preview-understanding', cp.type === 'understanding');
         if (previewQOverlay) previewQOverlay.classList.toggle('preview-worksheet', cp.type !== 'understanding');
-        if (cp.type !== 'understanding' && cp.pauseVideo && player && player.pauseVideo) player.pauseVideo();
         if (cp.type === 'understanding') {
             if (previewQBadge) previewQBadge.textContent = 'Understanding check';
             if (previewQTitle) previewQTitle.textContent = cp.displayText || 'Did you understand?';
@@ -997,25 +1014,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
         if (previewQOverlay) previewQOverlay.classList.remove('hidden');
-        const deadline = Date.now() + Math.max(5, Number(cp.duration) || 60) * 1000;
-        const updateQuestionTimer = () => {
-            const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-            if (timerLabel) timerLabel.textContent = 'Time remaining: ' + formatTime(remaining);
-            if (remaining === 0) {
-                clearInterval(previewQuestionTimer);
-                previewQuestionTimer = null;
-                if (previewQOverlay) previewQOverlay.classList.add('hidden');
-                if (cp.pauseVideo && player && player.playVideo) player.playVideo();
-            }
-        };
-        updateQuestionTimer();
-        previewQuestionTimer = setInterval(updateQuestionTimer, 250);
     }
 
     if (btnResumePreview) {
         btnResumePreview.addEventListener('click', () => {
-            clearInterval(previewQuestionTimer);
-            previewQuestionTimer = null;
             if (previewQOverlay) previewQOverlay.classList.add('hidden');
             if (player && player.playVideo) player.playVideo();
             activeTriggeredCpId = null;
