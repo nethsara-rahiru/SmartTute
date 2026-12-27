@@ -480,7 +480,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const timeSpan = marker.querySelector('.marker-time');
             if (timeSpan) timeSpan.textContent = '(' + formatTime(newT) + ')';
 
-            if (activeCheckpointId === cpId && cpTimeInput) cpTimeInput.value = newT;
+            if (activeCheckpointId === cpId && cpTimeInput) { cpTimeInput.value = formatTime(newT); cp.timeInvalid = false; cpTimeInput.setCustomValidity(''); }
             if (Math.abs(dx) > 3) marker.dataset.wasDragged = 'true';
         }
 
@@ -532,8 +532,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const selected = new Set(cp.questionIndices || [cp.questionIndex]);
             [...cpQuestionSelect.options].forEach(option => { option.selected = selected.has(Number(option.value)); });
         }
-        if (cpTimeInput)      cpTimeInput.value       = cp.time;
-        if (cpDurationInput)  cpDurationInput.value   = cp.duration;
+        if (cpTimeInput) { cpTimeInput.value = formatTime(cp.time); cpTimeInput.setCustomValidity(cp.timeInvalid ? 'Enter a valid time.' : ''); }
+        if (cpDurationInput) { cpDurationInput.value = formatTime(cp.duration); cpDurationInput.setCustomValidity(cp.durationInvalid ? 'Enter a valid time.' : ''); }
         if (cpPauseToggle)    cpPauseToggle.checked   = cp.pauseVideo;
     }
 
@@ -570,8 +570,10 @@ document.addEventListener('DOMContentLoaded', () => {
         cpTimeInput.addEventListener('input', (e) => {
             const cp = checkpoints.find(c => c.id === activeCheckpointId);
             if (cp) {
-                cp.time = Math.max(0, Math.min(videoDuration, parseInt(e.target.value, 10) || 0));
-                renderTimelineMarkers();
+                const time = parseRewind(e.target.value);
+                cp.timeInvalid = time === null || !Number.isFinite(time) || time > videoDuration;
+                e.target.setCustomValidity(cp.timeInvalid ? 'Use minutes.seconds within the video, for example 5.23.' : '');
+                if (!cp.timeInvalid) { cp.time = time; renderTimelineMarkers(); }
             }
         });
     }
@@ -579,7 +581,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (cpDurationInput) {
         cpDurationInput.addEventListener('input', (e) => {
             const cp = checkpoints.find(c => c.id === activeCheckpointId);
-            if (cp) { cp.duration = parseInt(e.target.value, 10) || 60; renderTimelineMarkers(); }
+            if (cp) {
+                const duration = parseRewind(e.target.value);
+                cp.durationInvalid = duration === null || !Number.isFinite(duration) || duration < 5;
+                e.target.setCustomValidity(cp.durationInvalid ? 'Use minutes.seconds with a minimum of 0.05.' : '');
+                if (!cp.durationInvalid) { cp.duration = duration; renderTimelineMarkers(); }
+            }
         });
     }
 
@@ -982,7 +989,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!selectedTute || !selectedTute.questions || !selectedTute.questions[questionIndices[0]]) return;
 
         const q = serializeQuestion(selectedTute.questions[questionIndices[0]], questionIndices[0]);
-        if (previewQBadge) previewQBadge.textContent = 'Checkpoint · Question 1 of ' + questionIndices.length + ' · ' + (cp.duration || 60) + 's each';
+        if (previewQBadge) previewQBadge.textContent = 'Checkpoint · Question 1 of ' + questionIndices.length + ' · ' + formatTime(cp.duration || 60) + ' each';
         if (previewQTitle) previewQTitle.textContent = q.title || q.text || 'Interactive Question';
 
         if (previewQOptions) {
@@ -1048,6 +1055,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (ytUrlInput) ytUrlInput.focus();
             return false;
         }
+        if (checkpoints.some(cp => cp.timeInvalid || (cp.type !== 'understanding' && cp.durationInvalid))) { alert('Enter valid trigger times and time limits in minutes.seconds, for example 5.23.'); return false; }
         if (checkpoints.some(cp => cp.type === 'understanding' && (!cp.displayText.trim() || !Array.isArray(cp.options) || cp.options.length < 2 || cp.options.some(option => !option.label.trim() || (option.rewindTo !== null && (!Number.isFinite(option.rewindTo) || option.rewindTo >= cp.time)))))) {
             alert('Enter the check text and at least two option labels. Rewind times must use minutes.seconds and be before the checkpoint.'); return false;
         }
@@ -1106,7 +1114,7 @@ document.addEventListener('DOMContentLoaded', () => {
         sec = Math.max(0, Math.floor(sec || 0));
         const m = Math.floor(sec / 60);
         const s = sec % 60;
-        return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+        return m + '.' + (s < 10 ? '0' : '') + s;
     }
 
     function escapeHtml(str) {

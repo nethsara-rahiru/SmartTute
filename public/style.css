@@ -5186,7 +5186,7 @@ body.dark-mode .question-drag-item:hover {
     margin-bottom: 4px;
 }
 
-.form-field input[type="number"] {
+.form-field input[type="number"], .form-field #cpTimeInput, .form-field #cpDurationInput {
     width: 100%;
     padding: 8px 10px;
     font-size: 0.9rem;

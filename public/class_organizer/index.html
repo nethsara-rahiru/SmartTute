@@ -133,12 +133,12 @@
 
                             <div class="form-row">
                                 <div class="form-field">
-                                    <label>Trigger Time (Seconds)</label>
-                                    <input type="number" id="cpTimeInput" min="0" value="30" />
+                                    <label for="cpTimeInput">Trigger time (min.sec)</label>
+                                    <input type="text" inputmode="decimal" id="cpTimeInput" value="0.30" placeholder="5.23" />
                                 </div>
                                 <div class="form-field">
-                                    <label>Time Limit (Sec)</label>
-                                    <input type="number" id="cpDurationInput" min="5" value="60" />
+                                    <label for="cpDurationInput">Time limit (min.sec)</label>
+                                    <input type="text" inputmode="decimal" id="cpDurationInput" value="1.00" placeholder="1.00" />
                                 </div>
                             </div>
 
@@ -192,7 +192,7 @@
                 <div class="timeline-controls">
                     <button class="timeline-btn" id="btnTlPlay" title="Play Preview"><i class="fa-solid fa-play"></i></button>
                     <button class="timeline-btn" id="btnTlPause" title="Pause Preview"><i class="fa-solid fa-pause"></i></button>
-                    <span class="time-display" id="timeDisplay">00:00 / 00:00</span>
+                    <span class="time-display" id="timeDisplay">0.00 / 0.00</span>
                 </div>
                 <div class="timeline-title"><i class="fa-solid fa-timeline"></i> Timeline Sequence Track</div>
             </div>
