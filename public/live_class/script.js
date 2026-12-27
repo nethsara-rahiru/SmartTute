@@ -683,7 +683,10 @@
   function stopRewind(restoreAudio = true) {
     if (rewindInterval) clearInterval(rewindInterval);
     rewindInterval = null;
-    if (rewinding && restoreAudio && player && !rewinding.wasMuted && player.unMute) player.unMute();
+    if (rewinding && restoreAudio && player && !rewinding.wasMuted && player.unMute) {
+      player.unMute();
+      if (connectAudioButton) connectAudioButton.classList.add('hidden');
+    }
     rewinding = false;
     document.getElementById('rewindOverlay').classList.add('hidden');
   }
@@ -1237,6 +1240,10 @@
     }
 
     function revealAfterPlayback() {
+      if (loaderDismissed) {
+        clearBuffering();
+        return;
+      }
       // Duplicate PLAYING events must not restart an existing countdown.
       if (revealTimer !== null) return;
       clearTimeout(startPromptTimer);
