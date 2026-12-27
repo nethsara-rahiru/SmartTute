@@ -5452,6 +5452,14 @@ body.dark-mode .question-drag-item:hover {
     -webkit-user-select: none;
 }
 
+.checkpoint-marker.checkpoint-duration { transform: none; top: 5px; height: 44px; min-width: 2px; overflow: hidden; border: 1px solid var(--brand); border-radius: 5px; background: var(--brand-soft); }
+.checkpoint-duration .marker-pill { height: 100%; padding: 4px 6px; border-radius: 0; background: transparent; box-shadow: none; color: var(--ink); overflow: hidden; }
+.checkpoint-duration .marker-line { display: none; }
+.checkpoint-duration.active { box-shadow: 0 0 0 2px var(--brand); }
+.checkpoint-duration.active .marker-pill { background: transparent; box-shadow: none; }
+.organizer-question-content { white-space: pre-wrap; overflow-wrap: anywhere; }
+.organizer-question-image { display: block; max-width: 100%; max-height: 300px; object-fit: contain; margin: 10px auto; }
+
 .checkpoint-marker.dragging {
     cursor: grabbing;
     z-index: 30;

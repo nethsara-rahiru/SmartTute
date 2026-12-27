@@ -403,6 +403,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const marker = document.createElement('div');
             marker.className = 'checkpoint-marker' + (activeCheckpointId === cp.id ? ' active' : '');
             marker.style.left = pct + '%';
+            if (cp.type !== 'understanding') {
+                marker.classList.add('checkpoint-duration');
+                const seconds = (Number(cp.duration) || 60) * Math.max(1, qNums.length);
+                marker.style.width = Math.max(0, Math.min(seconds, videoDuration - cp.time) / videoDuration * 100) + '%';
+            }
             marker.dataset.cpId = cp.id;
             marker.title = qLabel + ' (' + qNums.length + ' question' + (qNums.length === 1 ? '' : 's') + ') - drag to change trigger time';
 
@@ -453,6 +458,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             cp.time = newT;
             marker.style.left = ((newT / videoDuration) * 100) + '%';
+            if (cp.type !== 'understanding') marker.style.width = (Math.max(0, Math.min((Number(cp.duration) || 60) * Math.max(1, (cp.questionIndices || [cp.questionIndex]).length), videoDuration - newT)) / videoDuration * 100) + '%';
             const timeSpan = marker.querySelector('.marker-time');
             if (timeSpan) timeSpan.textContent = '(' + formatTime(newT) + ')';
 
@@ -556,7 +562,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (cpDurationInput) {
         cpDurationInput.addEventListener('input', (e) => {
             const cp = checkpoints.find(c => c.id === activeCheckpointId);
-            if (cp) cp.duration = parseInt(e.target.value, 10) || 60;
+            if (cp) { cp.duration = parseInt(e.target.value, 10) || 60; renderTimelineMarkers(); }
         });
     }
 
@@ -950,10 +956,33 @@ document.addEventListener('DOMContentLoaded', () => {
                     previewQOptions.appendChild(b);
                 });
             } else if (q.type === 'tute') {
-                const hint = document.createElement('p');
-                hint.className = 'preview-tute-hint';
-                hint.textContent = 'Tute question (title, latex, images & answer boxes) will open in Live Class.';
-                previewQOptions.appendChild(hint);
+                const body = document.createElement('div');
+                body.className = 'organizer-question-content';
+                const source = String(q.latex || q.text || '');
+                source.split(/(\{\{[a-zA-Z0-9_-]+\}\}|\{image(?:_[a-zA-Z0-9_-]+)?\})/g).forEach(part => {
+                    const tag = part.match(/^\{\{([a-zA-Z0-9_-]+)\}\}$/);
+                    const imageTag = part.match(/^\{image(?:_([a-zA-Z0-9_-]+))?\}$/);
+                    if (tag) {
+                        const config = (q.answers && q.answers[tag[1]]) || {};
+                        if (Array.isArray(config.options) && config.options.length) {
+                            const group = document.createElement('div'); group.className = 'mcq-options-grid';
+                            config.options.filter(option => String(option).trim()).forEach(option => {
+                                const label = document.createElement('label'); label.className = 'mcq-option-pill';
+                                const input = document.createElement('input'); input.type = config.inputType === 'multi' ? 'checkbox' : 'radio'; input.className = 'tute-answer-radio'; input.name = 'organizer_' + tag[1];
+                                const text = document.createElement('span'); text.className = 'mcq-option-text'; text.textContent = option;
+                                label.append(input, text); group.appendChild(label);
+                            });
+                            body.appendChild(group);
+                        } else {
+                            const input = document.createElement('input'); input.type = 'text'; input.className = 'tute-answer-input'; input.placeholder = 'Answer'; input.setAttribute('aria-label', 'Answer'); body.appendChild(input);
+                        }
+                    } else if (imageTag) {
+                        const key = imageTag[1] || 'image_1'; const image = q.images && (q.images[key] || q.images.image || q.images.image_1);
+                        if (image && image.dataUrl) { const img = document.createElement('img'); img.src = image.dataUrl; img.alt = image.caption || 'Question figure'; img.className = 'organizer-question-image'; body.appendChild(img); }
+                    } else body.appendChild(document.createTextNode(part));
+                });
+                previewQOptions.appendChild(body);
+                if (window.renderMathInElement) window.renderMathInElement(body, { delimiters: [{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}], ignoredTags: ['input','option','select'], throwOnError: false });
             }
             if (questionIndices.length > 1) {
                 const more = document.createElement('p');
