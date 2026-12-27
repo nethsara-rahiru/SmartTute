@@ -749,6 +749,12 @@
     const cur = player.getCurrentTime();
     if (activeIndex > -1) {
       const current = checkpoints[activeIndex];
+      if (current && current.type === 'understanding') {
+        const duration = Math.max(5, Number(current.duration) || 60);
+        const remaining = Math.max(0, Math.min(100, ((Number(current.time) || 0) + duration - cur) / duration * 100));
+        document.getElementById('understandingProgressFill').style.width = remaining + '%';
+        document.getElementById('understandingProgress').setAttribute('aria-valuenow', String(Math.round(remaining)));
+      }
       if (!current || current.type !== 'understanding' || cur < (Number(current.time) || 0) + Math.max(5, Number(current.duration) || 60)) return;
       completed.add(activeIndex);
       document.getElementById('understandingOverlay').classList.add('hidden');
@@ -780,6 +786,10 @@
       const overlay = document.getElementById('understandingOverlay');
       const prompt = document.getElementById('understandingPrompt');
       const options = document.getElementById('understandingOptions');
+      const duration = Math.max(5, Number(checkpoint.duration) || 60);
+      const remaining = Math.max(0, Math.min(100, ((Number(checkpoint.time) || 0) + duration - player.getCurrentTime()) / duration * 100));
+      document.getElementById('understandingProgressFill').style.width = remaining + '%';
+      document.getElementById('understandingProgress').setAttribute('aria-valuenow', String(Math.round(remaining)));
       prompt.textContent = checkpoint.displayText || 'Did you understand?';
       options.replaceChildren();
       (Array.isArray(checkpoint.options) ? checkpoint.options : []).forEach(option => {
