@@ -66,28 +66,25 @@
                 <div class="panel-header">
                     <h3><i class="fa-solid fa-toolbox"></i> Toolbox</h3>
                 </div>
-                <div class="panel-body">
+                <div class="panel-body organizer-toolbox">
                     <!-- Media Tool Block -->
-                    <div class="tool-group">
-                        <label class="tool-label"><i class="fa-brands fa-youtube text-red"></i> YouTube Video Link</label>
+                    <div class="tool-group toolbox-section">
+                        <div class="toolbox-section-heading"><span class="toolbox-step">1</span><div><strong>Lesson video</strong><small>Add the video for this class</small></div></div>
+                        <label class="tool-label" for="ytUrlInput">YouTube link</label>
                         <div class="input-with-button">
                             <input type="url" id="ytUrlInput" placeholder="Paste a YouTube URL (required)" />
-                            <button id="btnLoadYt" class="tool-btn" title="Load Video"><i class="fa-solid fa-arrow-right"></i></button>
+                            <button id="btnLoadYt" class="tool-btn" title="Load Video" aria-label="Load video"><i class="fa-solid fa-arrow-right"></i></button>
                         </div>
                     </div>
 
                     <!-- Tute Import Block -->
-                    <div class="tool-group">
-                        <label class="tool-label"><i class="fa-solid fa-file-import text-blue"></i> Import Tute Worksheet (optional)</label>
+                    <div class="tool-group toolbox-section">
+                        <div class="toolbox-section-heading"><span class="toolbox-step">2</span><div><strong>Worksheet questions</strong><small>Choose a tute to add questions</small></div></div>
+                        <label class="tool-label" for="tuteSelect">Tute worksheet <span class="toolbox-optional">Optional</span></label>
                         <select id="tuteSelect" class="tool-select">
                             <option value="">-- Choose a Tute from Library --</option>
                         </select>
-                    </div>
-
-                    <!-- Draggable Questions List -->
-                    <div class="tool-group"><label class="tool-label">Video interaction</label><button type="button" class="question-drag-item" id="understandingTool" draggable="true"><i class="fa-solid fa-grip-vertical"></i> Understanding check <small>Drag onto the timeline or click to add</small></button></div>
-                    <div class="tool-group">
-                        <label class="tool-label"><i class="fa-solid fa-layer-group text-purple"></i> Question Items</label>
+                        <div class="toolbox-question-heading"><strong>Questions</strong><span>Drag to timeline or use +</span></div>
                         <div class="bulk-question-toolbar">
                             <span id="bulkQuestionCount">0 selected</span>
                             <button type="button" class="org-btn org-btn-secondary btn-sm" id="btnAddQuestionBatch" disabled>
@@ -97,6 +94,10 @@
                         <div class="questions-drag-list" id="questionsDragList">
                             <div class="drag-hint">Select a Tute above to load interactive questions</div>
                         </div>
+                    </div>
+                    <div class="tool-group toolbox-section">
+                        <div class="toolbox-section-heading"><span class="toolbox-step">3</span><div><strong>Video interaction</strong><small>Ask students during playback</small></div></div>
+                        <button type="button" class="question-drag-item" id="understandingTool" draggable="true"><i class="fa-solid fa-grip-vertical" aria-hidden="true"></i><span class="understanding-tool-copy"><strong>Understanding check</strong><small>Drag to timeline or click to add</small></span><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
                     </div>
                 </div>
             </section>
@@ -172,6 +173,7 @@
                         <div class="preview-q-overlay hidden" id="previewQOverlay">
                             <div class="q-card">
                                 <span class="q-badge" id="previewQBadge">Checkpoint Question</span>
+                                <span class="preview-question-timer" id="previewQuestionTimer" aria-live="off"></span>
                                 <h4 id="previewQTitle">Question Title</h4>
                                 <div class="q-options" id="previewQOptions"></div>
                                 <button class="org-btn org-btn-primary btn-sm" id="btnResumePreview">Continue Video</button>

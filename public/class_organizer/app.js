@@ -19,6 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let isScrubbing      = false;
     let scrubTime        = 0; // seconds — pointer position; play starts from here
     let activeTriggeredCpId = null;
+    let previewQuestionTimer = null;
     let selectedBulkQuestionIndices = new Set();
     let editingClassId   = null; // set when opening a saved class from Class Library
     const TRACK_LABEL_W  = 100; // must match .track-label width in CSS
@@ -913,6 +914,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function triggerPreviewCheckpoint(cp) {
+        clearInterval(previewQuestionTimer);
+        previewQuestionTimer = null;
+        const timerLabel = document.getElementById('previewQuestionTimer');
+        if (timerLabel) timerLabel.textContent = '';
         const previewParent = cp.type === 'understanding' ? document.querySelector('.preview-player-wrap') : document.getElementById('previewWorksheetArea');
         if (previewParent && previewQOverlay) previewParent.appendChild(previewQOverlay);
         if (previewQOverlay) previewQOverlay.classList.toggle('preview-understanding', cp.type === 'understanding');
@@ -992,10 +997,25 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
         if (previewQOverlay) previewQOverlay.classList.remove('hidden');
+        const deadline = Date.now() + Math.max(5, Number(cp.duration) || 60) * 1000;
+        const updateQuestionTimer = () => {
+            const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+            if (timerLabel) timerLabel.textContent = 'Time remaining: ' + formatTime(remaining);
+            if (remaining === 0) {
+                clearInterval(previewQuestionTimer);
+                previewQuestionTimer = null;
+                if (previewQOverlay) previewQOverlay.classList.add('hidden');
+                if (cp.pauseVideo && player && player.playVideo) player.playVideo();
+            }
+        };
+        updateQuestionTimer();
+        previewQuestionTimer = setInterval(updateQuestionTimer, 250);
     }
 
     if (btnResumePreview) {
         btnResumePreview.addEventListener('click', () => {
+            clearInterval(previewQuestionTimer);
+            previewQuestionTimer = null;
             if (previewQOverlay) previewQOverlay.classList.add('hidden');
             if (player && player.playVideo) player.playVideo();
             activeTriggeredCpId = null;

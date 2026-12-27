@@ -5006,6 +5006,28 @@ body.dark-mode .grade-tag {
     overflow-y: auto;
 }
 
+.organizer-toolbox { display: flex; flex-direction: column; gap: 16px; }
+.organizer-toolbox .toolbox-section { margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-card); min-width: 0; }
+.toolbox-section-heading { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 15px; }
+.toolbox-section-heading strong, .toolbox-section-heading small { display: block; }
+.toolbox-section-heading strong { font-size: .87rem; color: var(--ink); }
+.toolbox-section-heading small { margin-top: 2px; font-size: .72rem; color: var(--muted); line-height: 1.4; }
+.toolbox-step { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--brand-soft); color: var(--brand); font-size: .75rem; font-weight: 800; }
+.organizer-toolbox .input-with-button input { min-width: 0; width: 100%; }
+.toolbox-optional { font-weight: 400; color: var(--muted); }
+.toolbox-question-heading { display: flex; flex-direction: column; gap: 2px; margin: 15px 0 10px; }
+.toolbox-question-heading strong { font-size: .8rem; color: var(--ink); }
+.toolbox-question-heading span { font-size: .7rem; color: var(--muted); }
+.organizer-toolbox .bulk-question-toolbar { flex-wrap: wrap; font-size: .72rem; }
+.organizer-toolbox .question-drag-item { gap: 8px; }
+.organizer-toolbox .q-drag-title { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.organizer-toolbox .btn-add-cp { flex: none; }
+.organizer-toolbox .question-drag-item:hover { background: var(--brand-soft); border-color: var(--brand); }
+.organizer-toolbox #understandingTool { display: flex; align-items: center; gap: 10px; }
+.organizer-toolbox .understanding-tool-copy { flex: 1; min-width: 0; }
+.organizer-toolbox .understanding-tool-copy strong { display: block; font-size: .8rem; }
+.organizer-toolbox .understanding-tool-copy small { margin-top: 3px; font-size: .7rem; font-weight: 400; line-height: 1.4; }
+
 /* Toolbox Tools */
 .tool-group {
     margin-bottom: 1.25rem;
@@ -5246,6 +5268,7 @@ body.dark-mode .question-drag-item:hover {
 .preview-q-overlay.preview-worksheet { position: static; display: block; padding: 16px 0 0; background: transparent; backdrop-filter: none; }
 .preview-q-overlay.preview-worksheet.hidden { display: none; }
 .preview-worksheet .q-card { max-width: none; text-align: left; border: 1px solid var(--line); }
+.preview-question-timer { display: block; margin-top: 5px; font-size: .75rem; color: var(--muted); }
 .preview-worksheet-area:empty { display: none; }
 .preview-understanding .q-card { width: 100%; max-width: none; padding: 18px; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 40px rgba(0,0,0,.3); }
 .preview-understanding .q-card h4 { margin: 0 0 20px; font-size: 1.25rem; font-weight: 700; }
