@@ -469,6 +469,14 @@ body.dark-mode .brand-logo { filter: none; }
 .understanding-options { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
 .understanding-options button { min-width: 120px; padding: 12px 20px; border: 1px solid var(--brand); border-radius: 8px; background: var(--brand-soft); color: var(--ink); font: inherit; cursor: pointer; }
 .understanding-options button:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+.rewind-overlay { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 20px; background: rgba(0,0,0,.7); color: #fff; text-align: center; }
+.rewind-overlay.hidden { display: none; }
+.rewind-card { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.rewind-card strong { font-size: 1.25rem; }
+.rewind-card span { opacity: .8; }
+.rewind-animation { display: grid; place-items: center; width: 72px; height: 72px; border: 2px solid rgba(255,255,255,.4); border-radius: 50%; font-size: 1.7rem; animation: rewind-pulse 1.2s ease-in-out infinite; }
+@keyframes rewind-pulse { 0%, 100% { transform: scale(1); opacity: .65; } 50% { transform: scale(1.12); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .rewind-animation { animation: none; } }
 
 .connect-audio-button {
     position: absolute;

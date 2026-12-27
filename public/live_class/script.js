@@ -667,6 +667,42 @@
   let timeLeft = 0;
   const completed = new Set();
   let pollInterval = null;
+  let rewinding = false;
+  let rewindInterval = null;
+
+  function stopRewind(restoreAudio = true) {
+    if (rewindInterval) clearInterval(rewindInterval);
+    rewindInterval = null;
+    if (rewinding && restoreAudio && player && !rewinding.wasMuted && player.unMute) player.unMute();
+    rewinding = false;
+    document.getElementById('rewindOverlay').classList.add('hidden');
+  }
+
+  function startRewind(target) {
+    if (!player || !player.seekTo || !player.getCurrentTime) return;
+    stopRewind();
+    const start = Math.max(0, target - 5);
+    const originalPosition = player.getCurrentTime();
+    rewinding = { wasMuted: player.isMuted ? player.isMuted() : true, reachedStart: false, start, originalPosition, lastPosition: null, played: 0 };
+    document.getElementById('rewindOverlay').classList.remove('hidden');
+    player.mute();
+    player.seekTo(start, true);
+    player.playVideo();
+    rewindInterval = setInterval(() => {
+      if (!rewinding || !player || !player.getCurrentTime) return;
+      const position = player.getCurrentTime();
+      if (!rewinding.reachedStart) {
+        if (position >= rewinding.originalPosition - .25 || position > rewinding.start + 2) return;
+        rewinding.reachedStart = true;
+        rewinding.lastPosition = position;
+        return;
+      }
+      const delta = position - rewinding.lastPosition;
+      if (delta > 0 && delta < 1.5 && (!player.getPlayerState || player.getPlayerState() === 1)) rewinding.played += delta;
+      rewinding.lastPosition = position;
+      if (rewinding.played >= 5) stopRewind();
+    }, 200);
+  }
 
   function clearTimer() {
     if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
@@ -695,6 +731,7 @@
   }
 
   function checkVideoTime() {
+    if (rewinding) return;
     if (!player || !player.getCurrentTime) return;
     const cur = player.getCurrentTime();
     if (activeIndex > -1) {
@@ -738,8 +775,7 @@
         button.onclick = () => {
           completed.add(index); overlay.classList.add('hidden'); activeIndex = -1;
           if (option.rewindTo != null && Number.isFinite(Number(option.rewindTo)) && Number(option.rewindTo) >= 0 && Number(option.rewindTo) < Number(checkpoint.time) && player && player.seekTo) {
-            player.seekTo(Number(option.rewindTo), true);
-            if (player.getPlayerState && player.getPlayerState() === 0 && player.playVideo) player.playVideo();
+            startRewind(Number(option.rewindTo));
           }
         };
         options.appendChild(button);
@@ -1116,6 +1152,7 @@
    *  Start class
    * ────────────────────────────────────────────────────── */
   function startClass(classData, session, elapsedSecOverride) {
+    stopRewind();
     document.getElementById('understandingOverlay').classList.add('hidden');
     hideAll();
     const videoComplete = document.querySelector('#videoComplete');
@@ -1297,6 +1334,7 @@
               cancelReveal();
             }
             if (event.data === YT.PlayerState.ENDED) {
+              stopRewind();
               if (activeIndex >= 0 && checkpoints[activeIndex] && checkpoints[activeIndex].type === 'understanding') {
                 completed.add(activeIndex); activeIndex = -1;
                 document.getElementById('understandingOverlay').classList.add('hidden');
@@ -1319,6 +1357,7 @@
             }
           },
           onError: () => {
+            stopRewind();
             if (connectAudioButton) connectAudioButton.classList.add('hidden');
             clearTimeout(startPromptTimer);
             clearBuffering();
